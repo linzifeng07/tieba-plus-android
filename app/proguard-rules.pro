@@ -128,6 +128,7 @@
 
 -keep class com.huanchengfly.tieba.post.models.** { *; }
 -keep class com.huanchengfly.tieba.post.api.models.** { *; }
+-keep class com.huanchengfly.tieba.post.im.** { *; }
 
 -keep public class com.huanchengfly.tieba.post.utils.TiebaLiteJavaScript { *; }
 

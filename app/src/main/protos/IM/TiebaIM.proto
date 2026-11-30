@@ -1,0 +1,197 @@
+syntax = "proto3";
+
+package tieba.im;
+
+option java_package = "com.huanchengfly.tieba.post.api.models.protos.im";
+
+// 贴吧私信 WebSocket IM Protobuf 协议定义
+// 字段编号逐条对齐官方 TBClient 22.15.1 内嵌 FileDescriptorProto
+
+message ImError {
+  int32 errorno = 1;
+  string usermsg = 2;
+}
+
+message ImBlockInfo {
+  int32 block_errno = 1;
+  string block_errmsg = 2;
+  string block_dealurl = 3;
+  string block_confirm = 4;
+  string block_cancel = 5;
+}
+
+message ImUserInfo {
+  int64 user_id = 1;
+  string user_name = 2;
+  string nick_name = 3;
+  string portrait = 4;
+  int32 user_type = 15;
+  string user_name_show = 18;
+  string bjh_avatar = 19;
+}
+
+message ImGroupInfo {
+  int64 group_id = 1;
+  string name = 3;
+  string portrait = 5;
+  int32 group_type = 20;
+  int64 last_msg_id = 21;
+  int32 last_msg_time = 30;
+}
+
+message ImGroupLastId {
+  int64 group_id = 1;
+  int64 last_msg_id = 2;
+  repeated int64 exclude_mid = 3;
+}
+
+message ImMsgInfo {
+  int64 msg_id = 1;
+  int64 group_id = 2;
+  int32 msg_type = 3;
+  int64 user_id = 4;
+  string content = 5;
+  int32 status = 6;
+  int32 duration = 7;
+  int32 create_time = 8;
+  int64 record_id = 9;
+  ImUserInfo user_info = 10;
+  int64 to_uid = 11;
+  ImUserInfo to_user_info = 12;
+  string link = 13;
+}
+
+message ImPusherMsgInfo {
+  int64 group_id = 1;
+  int64 msg_id = 2;
+  int64 push_time = 3;
+  int32 type = 4;
+  string content = 5;
+  string et = 6;
+  int32 group_type = 7;
+}
+
+// CMD 1001: 握手鉴权与会话密钥交换
+message UpdateClientInfoReqIdl {
+  message DataReq {
+    string bduss = 1;
+    string device = 2;
+    bytes secret_key = 3;
+    string stoken = 12;
+  }
+
+  string cuid = 1;
+  DataReq data = 2;
+}
+
+message UpdateClientInfoResIdl {
+  message DataRes {
+    repeated ImGroupInfo group_info = 1;
+    ImUserInfo user_info = 2;
+    repeated int32 heartbeat_interval = 4;
+    int64 is_user_available = 6;
+  }
+
+  ImError error = 1;
+  DataRes data = 2;
+}
+
+// CMD 202003: 增量拉取私信列表
+message GetGroupMsgReqIdl {
+  message DataReq {
+    int32 width = 1;
+    int32 height = 2;
+    int32 small_width = 3;
+    int32 small_height = 4;
+    repeated ImGroupLastId group_mids = 6;
+    string gettype = 7;
+  }
+
+  string cuid = 1;
+  DataReq data = 2;
+}
+
+message GetGroupMsgResIdl {
+  message GroupMsg {
+    ImGroupInfo group_info = 1;
+    repeated ImMsgInfo msg_list = 2;
+    int32 has_more = 3;
+  }
+
+  message UserMsgs {
+    repeated ImMsgInfo msgs = 1;
+  }
+
+  message DataRes {
+    repeated GroupMsg group_msg = 1;
+    UserMsgs user_msg = 3;
+  }
+
+  ImError error = 1;
+  DataRes data = 2;
+}
+
+// CMD 205001: 发送私信（msg_type=1 文本/表情，msg_type=2 图片 JSON）
+message CommitPersonalMsgReqIdl {
+  message DataReq {
+    int64 group_id = 1;
+    int64 to_uid = 2;
+    int32 msg_type = 3;
+    string content = 4;
+    int32 duration = 5;
+    int64 record_id = 6;
+    int32 to_user_type = 7;
+  }
+
+  DataReq data = 1;
+}
+
+message CommitPersonalMsgResIdl {
+  message DataRes {
+    int64 msg_id = 1;
+    int64 group_id = 2;
+    int64 record_id = 3;
+    int64 to_uid = 4;
+    int32 to_user_type = 5;
+    ImBlockInfo block_info = 6;
+  }
+
+  ImError error = 1;
+  DataRes data = 2;
+}
+
+// CMD 205006: 上报私信已读
+message CommitReceivedPmsgReqIdl {
+  message DataReq {
+    int64 group_id = 1;
+    int64 to_uid = 2;
+    int32 msg_type = 3;
+    int64 msg_id = 4;
+    int32 to_user_type = 5;
+  }
+
+  DataReq data = 1;
+}
+
+message CommitReceivedPmsgResIdl {
+  message DataRes {
+    int64 read_msg_id = 1;
+    int64 group_id = 2;
+    int64 to_uid = 3;
+    int32 to_user_type = 4;
+  }
+
+  ImError error = 1;
+  DataRes data = 2;
+}
+
+// CMD 202006: 服务端实时推送通知
+message PushNotifyResIdl {
+  message PusherMsg {
+    int32 cmd = 1;
+    ImPusherMsgInfo data = 2;
+  }
+
+  int64 push_time = 1;
+  repeated PusherMsg multi_msg = 2;
+}

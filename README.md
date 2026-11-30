@@ -1,20 +1,93 @@
-# <p align="center">Tieba Lite</p>
-<p align="center">
-    <a href="https://github.com/HuanCheng65/TiebaLite/actions/workflows/build.yml">
-        <img alt="Build Status" src="https://github.com/HuanCheng65/TiebaLite/actions/workflows/build.yml/badge.svg?branch=4.0-dev">
-    </a>
-    <a href="https://t.me/tblite_discuss">
-        <img alt="Status" src="https://img.shields.io/badge/-Telegram-blue?logo=telegram&style=flat">
-    </a>
-</p>
+<div align="center">
 
-贴吧 Lite 是一个**非官方**的贴吧客户端。
+# Tieba Plus (Android)
 
-## 说明
+**基于 [TiebaLite](https://github.com/HuanCheng65/TiebaLite)（原作）/ [zzc10086/TiebaLite](https://github.com/zzc10086/TiebaLite)（上游维护分支）二次开发的第三方百度贴吧 Android 客户端**
 
-**本软件及源码仅供学习交流使用，严禁用于商业用途。**
+[![Build Status](https://github.com/linzifeng07/tieba-plus-android/actions/workflows/build.yml/badge.svg?branch=4.0-dev)](https://github.com/linzifeng07/tieba-plus-android/actions/workflows/build.yml)
+![Base](https://img.shields.io/badge/base-TiebaLite%204.0--dev-208AEF)
+![Platform](https://img.shields.io/badge/Android-6.0%2B%20(API%2023)-3DDC84)
+![License](https://img.shields.io/badge/License-GPLv3-blue.svg)
+![Stack](https://img.shields.io/badge/Kotlin%20%C2%B7%20Jetpack%20Compose-7F52FF)
 
-## 友情链接
+</div>
 
-+ [Starry-OvO/aiotieba: Asynchronous I/O Client for Baidu Tieba](https://github.com/Starry-OvO/aiotieba)
-+ [n0099/tbclient.protobuf: 百度贴吧客户端 Protocol Buffers 定义文件合集](https://github.com/n0099/tbclient.protobuf)
+---
+
+> **二次修改声明（GPL-3.0）**
+> 本项目 Fork 自 [`zzc10086/TiebaLite`](https://github.com/zzc10086/TiebaLite)（`4.0-dev` 分支，该仓库源自原作者 [`HuanCheng65/TiebaLite`](https://github.com/HuanCheng65/TiebaLite)），在完整保留原项目提交历史、代码结构与 **GNU GPL-3.0** 开源协议的前提下，进行了功能扩展与缺陷修复（最近修改日期：2026-11-30）。
+> 本项目为独立维护的二次修改版本，与原作者及上游维护者无官方隶属关系。如遇到本修改版相关问题请在本仓库提交 Issue，勿打扰原作者与上游维护者。
+
+---
+
+## 🚀 相比上游 TiebaLite 的新增与修复
+
+- **原生私信（IM）**：
+  - 接入贴吧私信 WebSocket 协议（`ws://im.tieba.baidu.com:8000`），实现 CMD 1001 RSA+AES 握手、CMD 202003 增量同步、CMD 202006 实时推送、CMD 205001 发送文本/贴吧表情与图片、CMD 205006 上报已读回执
+  - 支持在「消息 → 私信」查看会话、下拉同步、长按删除本地会话，以及从用户主页直接发起私信
+- **消息中心升级（四栏与红点交互）**：
+  - 消息中心扩展为四栏：**「回复我的」「提到我的」「赞我的」「私信」**，新增并适配「赞我的」（`/c/u/feed/agreeme`）列表解析与展示
+  - 顶部四栏各自独立显示未读小红点，底栏 / 侧栏「消息」统一显示总未读计数角标
+  - **双击底栏「消息」**：一键已读，立即清除全部四栏红点、列表红点、私信未读与角标
+  - **双击顶部任意分类标签**：自动切换并循环滚动定位到带有红点的未读消息
+- **修复用户拉黑与解除黑名单**：
+  - 切换至官方 Protobuf `setUserBlack`（`cmd=309697`）接口，并保留旧版签名接口（`userMuteAdd` / `userMuteDel`）兜底，同时修复权限列表为空时的空指针问题
+- **过滤动态与热榜直播内容**：
+  - 在「关注动态」与「热榜」信息流中过滤含 `ala_info` 的直播贴
+- **应用名与关于页致谢**：
+  - 应用显示名更新为 **Tieba Plus**（当前版本 `4.0.0-plus.1`），关于页明确标注原作者项目、上游维护分支与 GPL-3.0 开源协议
+
+---
+
+## 📱 下载与构建
+
+### 下载安装包
+
+前往本仓库 [Releases](https://github.com/linzifeng07/tieba-plus-android/releases) 页面下载最新 APK。
+
+> **安装提示**：本应用沿用上游包名 `com.huanchengfly.tieba.post`。若设备上已安装不同签名的原版 `贴吧 Lite` / `TiebaLite`，需先卸载旧包再安装本版本（注意提前备份本地配置）。
+
+### 本地构建
+
+环境要求：JDK 17、Android SDK（`compileSdk = 36`，`buildToolsVersion = 36.0.0`）。
+
+```bash
+./gradlew assembleRelease
+```
+
+生成的 APK 位于 `app/build/outputs/apk/release/`。如需使用自定义签名，可在项目根目录创建 `keystore.properties`（已被 `.gitignore` 忽略）：
+
+```properties
+keystore.file=your-release.jks
+keystore.password=your_store_password
+keystore.key.alias=your_key_alias
+keystore.key.password=your_key_password
+```
+
+---
+
+## 🔗 相关项目
+
+- **iOS 版**：[linzifeng07/tieba-plus](https://github.com/linzifeng07/tieba-plus)（基于 [toamdou/TiebaLite-IOS](https://github.com/toamdou/TiebaLite-IOS) 二次开发）
+
+---
+
+## 🙏 致谢（原作者与上游项目）
+
+本项目的全部基础架构与绝大多数核心功能均归功于原作者及上游社区贡献者，特此致谢：
+
+- **[HuanCheng65/TiebaLite](https://github.com/HuanCheng65/TiebaLite)** — **贴吧 Lite 原作者与原始开源项目**
+- **[zzc10086/TiebaLite](https://github.com/zzc10086/TiebaLite)** — **直接上游维护分支**（本项目 Fork 来源，持续维护 4.0-dev 版本）
+- **[Starry-OvO/aiotieba](https://github.com/Starry-OvO/aiotieba)** — Asynchronous I/O Client for Baidu Tieba（协议与私信/拉黑接口参考）
+- **[n0099/tbclient.protobuf](https://github.com/n0099/tbclient.protobuf)** — 百度贴吧客户端 Protocol Buffers 定义合集
+- 以及所有为 `TiebaLite` 贡献过代码、翻译与反馈的开源社区成员
+
+---
+
+## 📄 许可证
+
+本项目严格沿用原作者的 [GNU General Public License v3.0 (GPL-3.0)](LICENSE) 协议开源。
+
+## ⚠️ 免责声明
+
+**本软件及源码仅供学习交流使用，严禁用于商业用途。** 本项目与百度官方无关，贴吧相关接口与内容版权归百度及原内容创作者所有，使用本项目产生的一切后果由使用者自行承担。

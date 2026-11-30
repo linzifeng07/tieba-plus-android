@@ -113,6 +113,9 @@ import com.huanchengfly.tieba.post.api.models.protos.profile.ProfileResponse
 import com.huanchengfly.tieba.post.api.models.protos.searchSug.SearchSugRequest
 import com.huanchengfly.tieba.post.api.models.protos.searchSug.SearchSugRequestData
 import com.huanchengfly.tieba.post.api.models.protos.searchSug.SearchSugResponse
+import com.huanchengfly.tieba.post.api.models.protos.setUserBlack.PermissionList
+import com.huanchengfly.tieba.post.api.models.protos.setUserBlack.SetUserBlackRequest
+import com.huanchengfly.tieba.post.api.models.protos.setUserBlack.SetUserBlackRequestData
 import com.huanchengfly.tieba.post.api.models.protos.threadList.AdParam
 import com.huanchengfly.tieba.post.api.models.protos.threadList.ThreadListRequest
 import com.huanchengfly.tieba.post.api.models.protos.threadList.ThreadListRequestData
@@ -131,6 +134,7 @@ import com.huanchengfly.tieba.post.api.models.web.ForumHome
 import com.huanchengfly.tieba.post.api.models.web.HotMessageListBean
 import com.huanchengfly.tieba.post.api.retrofit.ApiResult
 import com.huanchengfly.tieba.post.api.retrofit.RetrofitTiebaApi
+import com.huanchengfly.tieba.post.api.retrofit.exception.TiebaApiException
 import com.huanchengfly.tieba.post.api.retrofit.body.MyMultipartBody
 import com.huanchengfly.tieba.post.api.urlEncode
 import com.huanchengfly.tieba.post.models.DislikeBean
@@ -1655,12 +1659,54 @@ object MixedTiebaApiImpl : ITiebaApi {
         blackUid: Long,
         tbs: String,
         permList: PermissionListBean
-    ): Flow<CommonResponse> =
-        RetrofitTiebaApi.OFFICIAL_TIEBA_API.setUserBlackFlow(
-            blackUid,
-            tbs,
-            permList.toJson()
+    ): Flow<CommonResponse> = flow {
+        val followFlag = if (permList.follow == 1) 1 else 2
+        val interactFlag = if (permList.interact == 1) 1 else 2
+        val chatFlag = if (permList.chat == 1) 1 else 2
+        val protoBody = buildProtobufRequestBody(
+            SetUserBlackRequest(
+                data_ = SetUserBlackRequestData(
+                    common = buildCommonRequest(clientVersion = ClientVersion.TIEBA_V22, tbs = tbs),
+                    black_uid = blackUid,
+                    perm_list = PermissionList(
+                        follow = followFlag,
+                        interact = interactFlag,
+                        chat = chatFlag,
+                    )
+                )
+            ),
+            clientVersion = ClientVersion.TIEBA_V22,
         )
+        try {
+            val protoRes = RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_API
+                .setUserBlackProtobufFlow(protoBody)
+                .first()
+            val err = protoRes.error
+            if (err != null && err.error_code != 0) {
+                throw TiebaApiException(
+                    CommonResponse(
+                        errorCode = err.error_code,
+                        errorMsg = err.user_msg.ifEmpty { err.error_msg }
+                    )
+                )
+            }
+            emit(CommonResponse(errorCode = 0, errorMsg = "success"))
+        } catch (protoError: Throwable) {
+            // 兜底：旧版贴吧黑名单签名接口（userMuteAdd / userMuteDel）
+            val shouldBlock = followFlag == 1 || interactFlag == 1 || chatFlag == 1
+            val fallback = runCatching {
+                if (shouldBlock) {
+                    RetrofitTiebaApi.OFFICIAL_TIEBA_API.userMuteAddFlow(blackUid).first()
+                } else {
+                    RetrofitTiebaApi.OFFICIAL_TIEBA_API.userMuteDelFlow(blackUid).first()
+                }
+            }
+            fallback.onSuccess { emit(it) }
+                .onFailure {
+                    if (protoError is TiebaApiException) throw protoError else throw it
+                }
+        }
+    }
 
     override fun getUserBlackInfoFlow(
         blackUid: Long

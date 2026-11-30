@@ -577,6 +577,20 @@ interface OfficialTiebaApi {
     ): Flow<CommonResponse>
 
     @Headers("${Header.FORCE_LOGIN}: ${Header.FORCE_LOGIN_TRUE}")
+    @POST("/c/c/user/userMuteAdd")
+    @FormUrlEncoded
+    fun userMuteAddFlow(
+        @Field("mute_user") muteUser: Long,
+    ): Flow<CommonResponse>
+
+    @Headers("${Header.FORCE_LOGIN}: ${Header.FORCE_LOGIN_TRUE}")
+    @POST("/c/c/user/userMuteDel")
+    @FormUrlEncoded
+    fun userMuteDelFlow(
+        @Field("mute_user") muteUser: Long,
+    ): Flow<CommonResponse>
+
+    @Headers("${Header.FORCE_LOGIN}: ${Header.FORCE_LOGIN_TRUE}")
     @POST("/c/u/user/getUserBlackInfo")
     @FormUrlEncoded
     fun getUserBlackFlow(

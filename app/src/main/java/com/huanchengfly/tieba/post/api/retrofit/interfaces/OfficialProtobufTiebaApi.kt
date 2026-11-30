@@ -20,6 +20,7 @@ import com.huanchengfly.tieba.post.api.models.protos.pbPage.PbPageResponse
 import com.huanchengfly.tieba.post.api.models.protos.personalized.PersonalizedResponse
 import com.huanchengfly.tieba.post.api.models.protos.profile.ProfileResponse
 import com.huanchengfly.tieba.post.api.models.protos.searchSug.SearchSugResponse
+import com.huanchengfly.tieba.post.api.models.protos.setUserBlack.SetUserBlackResponse
 import com.huanchengfly.tieba.post.api.models.protos.threadList.ThreadListResponse
 import com.huanchengfly.tieba.post.api.models.protos.topicList.TopicListResponse
 import com.huanchengfly.tieba.post.api.models.protos.userLike.UserLikeResponse
@@ -151,4 +152,9 @@ interface OfficialProtobufTiebaApi {
     fun generalTabListFlow(
         @Body body: MyMultipartBody,
     ): Flow<GeneralTabListResponse>
+
+    @POST("/c/c/user/setUserBlack?cmd=309697&format=protobuf")
+    fun setUserBlackProtobufFlow(
+        @Body body: MyMultipartBody,
+    ): Flow<SetUserBlackResponse>
 }

@@ -55,6 +55,8 @@ class UserProfileViewModel @Inject constructor() :
                 )
             )
 
+            is UserProfilePartialChange.PermListChange.Success -> CommonUiEvent.Toast("已更新拉黑设置")
+
             is UserProfilePartialChange.PermListChange.Failure -> CommonUiEvent.Toast(
                 App.INSTANCE.getString(
                     R.string.toast_ban_interact_failed,
@@ -134,7 +136,9 @@ class UserProfileViewModel @Inject constructor() :
             TiebaApi.getInstance()
                 .getUserBlackInfoFlow(uid)
                 .map<GetUserBlackInfoBean, UserProfilePartialChange.GetUserBlackInfoChange> {
-                    UserProfilePartialChange.GetUserBlackInfoChange.Success(it.permList!!)
+                    UserProfilePartialChange.GetUserBlackInfoChange.Success(
+                        it.permList ?: PermissionListBean()
+                    )
                 }
                 .onStart { emit(UserProfilePartialChange.GetUserBlackInfoChange.Start) }
                 .catch { emit(UserProfilePartialChange.GetUserBlackInfoChange.Failure(it)) }

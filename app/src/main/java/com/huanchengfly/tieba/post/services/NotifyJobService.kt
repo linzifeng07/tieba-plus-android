@@ -18,6 +18,7 @@ import com.huanchengfly.tieba.post.api.TiebaApi
 import com.huanchengfly.tieba.post.api.models.MsgBean
 import com.huanchengfly.tieba.post.pendingIntentFlagImmutable
 import com.huanchengfly.tieba.post.ui.common.theme.utils.ThemeUtils
+import com.huanchengfly.tieba.post.ui.page.main.notifications.TiebaMessageUnreadStore
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
@@ -57,18 +58,19 @@ class NotifyJobService : JobService() {
 
             override fun onResponse(call: Call<MsgBean>, response: Response<MsgBean>) {
                 val msgBean = response.body() ?: return
+                val replyNum = msgBean.message?.replyMe?.toIntOrNull() ?: 0
+                val atNum = msgBean.message?.atMe?.toIntOrNull() ?: 0
+                val agreeNum = msgBean.message?.agreeMe?.toIntOrNull() ?: 0
+                TiebaMessageUnreadStore.applyServerCounts(replyNum, atNum, agreeNum)
                 if (notificationManager != null) {
-                    var total = 0
-                    if ("0" != msgBean.message?.replyMe) {
-                        val replyCount = msgBean.message?.replyMe?.let { Integer.valueOf(it) }
-                        if (replyCount != null) {
-                            total += replyCount
-                        }
+                    var total = agreeNum
+                    if (replyNum > 0) {
+                        total += replyNum
                         sendBroadcast(
                             Intent()
                                 .setAction(ACTION_NEW_MESSAGE)
                                 .putExtra("channel", CHANNEL_REPLY)
-                                .putExtra("count", replyCount)
+                                .putExtra("count", replyNum)
                         )
                         updateNotification(
                             getString(
@@ -81,11 +83,8 @@ class NotifyJobService : JobService() {
                             Intent(ACTION_VIEW, Uri.parse("tblite://notifications/0"))
                         )
                     }
-                    if ("0" != msgBean.message?.atMe) {
-                        val atCount = msgBean.message?.atMe?.let { Integer.valueOf(it) }
-                        if (atCount != null) {
-                            total += atCount
-                        }
+                    if (atNum > 0) {
+                        total += atNum
                         sendBroadcast(
                             Intent()
                                 .setAction(ACTION_NEW_MESSAGE)

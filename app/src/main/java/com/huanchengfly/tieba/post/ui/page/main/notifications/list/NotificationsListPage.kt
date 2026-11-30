@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.Text
@@ -16,10 +18,16 @@ import androidx.compose.material.pullrefresh.PullRefreshIndicator
 import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -27,12 +35,14 @@ import androidx.compose.ui.unit.sp
 import com.huanchengfly.tieba.post.R
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.pageViewModel
+import com.huanchengfly.tieba.post.toastShort
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
 import com.huanchengfly.tieba.post.ui.page.destinations.SubPostsPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.ThreadPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.UserProfilePageDestination
+import com.huanchengfly.tieba.post.ui.page.main.notifications.TiebaMessageUnreadStore
 import com.huanchengfly.tieba.post.ui.widgets.compose.Avatar
 import com.huanchengfly.tieba.post.ui.widgets.compose.BlockTip
 import com.huanchengfly.tieba.post.ui.widgets.compose.BlockableContent
@@ -47,14 +57,19 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.debounceClickable
 import com.huanchengfly.tieba.post.utils.DateTimeUtils
 import com.huanchengfly.tieba.post.utils.StringUtil
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.flow.SharedFlow
+
+private val UnreadRedDot = Color(0xFFFF3B30)
 
 @OptIn(ExperimentalMaterialApi::class)
 @Composable
 fun NotificationsListPage(
     type: NotificationsType,
+    locateUnreadFlow: SharedFlow<Unit>? = null,
     viewModel: NotificationsListViewModel = when (type) {
         NotificationsType.ReplyMe -> pageViewModel<NotificationsListUiIntent, ReplyMeListViewModel>()
         NotificationsType.AtMe -> pageViewModel<NotificationsListUiIntent, AtMeListViewModel>()
+        NotificationsType.AgreeMe -> pageViewModel<NotificationsListUiIntent, AgreeMeListViewModel>()
     }
 ) {
     LazyLoad(loaded = viewModel.initialized) {
@@ -83,17 +98,101 @@ fun NotificationsListPage(
         prop1 = NotificationsListUiState::currentPage,
         initial = 1
     )
+    val lastCursor by viewModel.uiState.collectPartialAsState(
+        prop1 = NotificationsListUiState::lastCursor,
+        initial = ""
+    )
+
+    var lastUnreadCursor by remember { mutableIntStateOf(-1) }
+    var pendingLocateAfterRefresh by remember { mutableStateOf(false) }
+    val lazyListState = rememberLazyListState()
+
+    // 响应双击底栏「消息」一键已读
+    LaunchedEffect(Unit) {
+        TiebaMessageUnreadStore.markAllReadSignal.collect {
+            lastUnreadCursor = -1
+            viewModel.send(NotificationsListUiIntent.MarkAllRead)
+        }
+    }
+
+    // 响应双击顶部分段：定位到带有红点的未读消息
+    LaunchedEffect(locateUnreadFlow) {
+        locateUnreadFlow?.collect {
+            if (isRefreshing && data.isEmpty()) {
+                pendingLocateAfterRefresh = true
+                return@collect
+            }
+            val unreadIndices = data.indices.filter { data[it].isUnread }
+            if (unreadIndices.isEmpty()) {
+                lastUnreadCursor = -1
+                context.toastShort("当前分类无未读消息")
+            } else {
+                val target = unreadIndices.firstOrNull { it > lastUnreadCursor } ?: unreadIndices.first()
+                lastUnreadCursor = target
+                lazyListState.animateScrollToItem(target)
+            }
+        }
+    }
+
+    LaunchedEffect(isRefreshing, data) {
+        if (pendingLocateAfterRefresh && !isRefreshing) {
+            pendingLocateAfterRefresh = false
+            val unreadIndices = data.indices.filter { data[it].isUnread }
+            if (unreadIndices.isEmpty()) {
+                lastUnreadCursor = -1
+                context.toastShort("当前分类无未读消息")
+            } else {
+                val target = unreadIndices.first()
+                lastUnreadCursor = target
+                lazyListState.animateScrollToItem(target)
+            }
+        }
+    }
+
     val pullRefreshState = rememberPullRefreshState(
         refreshing = isRefreshing,
         onRefresh = { viewModel.send(NotificationsListUiIntent.Refresh) }
     )
-    val lazyListState = rememberLazyListState()
+
+    fun openMessageTarget(item: MessageItemData, useQuotePid: Boolean) {
+        if (item.isUnread) {
+            viewModel.send(NotificationsListUiIntent.MarkItemRead(item.itemId))
+        }
+        val info = item.info
+        val tid = info.threadId?.toLongOrNull() ?: return
+        val pid = info.postId?.toLongOrNull() ?: 0L
+        if (info.isFloor == "1" && pid > 0L) {
+            navigator.navigate(
+                SubPostsPageDestination(
+                    threadId = tid,
+                    postId = if (useQuotePid) (info.quotePid?.toLongOrNull() ?: 0L) else 0L,
+                    subPostId = pid,
+                    loadFromSubPost = true
+                )
+            )
+        } else {
+            navigator.navigate(
+                ThreadPageDestination(
+                    threadId = tid,
+                    postId = pid
+                )
+            )
+        }
+    }
+
     Box(
         modifier = Modifier.pullRefresh(pullRefreshState)
     ) {
         LoadMoreLayout(
             isLoading = isLoadingMore,
-            onLoadMore = { viewModel.send(NotificationsListUiIntent.LoadMore(currentPage + 1)) },
+            onLoadMore = {
+                viewModel.send(
+                    NotificationsListUiIntent.LoadMore(
+                        page = currentPage + 1,
+                        lastCursor = lastCursor
+                    )
+                )
+            },
             loadEnd = !hasMore,
             lazyListState = lazyListState,
         ) {
@@ -103,11 +202,12 @@ fun NotificationsListPage(
             ) {
                 items(
                     items = data,
-                    key = { "${it.info.postId}_${it.info.replyer?.id}_${it.info.time}" },
-                ) { (info, blocked) ->
+                    key = { it.itemId },
+                ) { item ->
+                    val info = item.info
                     Container {
                         BlockableContent(
-                            blocked = blocked,
+                            blocked = item.blocked,
                             blockedTip = {
                                 BlockTip {
                                     Text(
@@ -120,27 +220,8 @@ fun NotificationsListPage(
                         ) {
                             Column(
                                 modifier = Modifier
-                                    .debounceClickable(onClick =  {
-                                        if (info.isFloor == "1") {
-                                            navigator.navigate(
-                                                SubPostsPageDestination(
-                                                    threadId = info.threadId!!.toLong(),
-                                                    //postId = if (info.quotePid != null) info.quotePid.toLong() else 0,
-                                                    //quotePid引用不确定，可能为postId，也可能未subPostId,导致子楼加载失败或者子回复异常
-                                                    //先传0，在子楼页面获取正确的postId
-                                                    postId = 0,
-                                                    subPostId = info.postId!!.toLong(),
-                                                    loadFromSubPost = true
-                                                )
-                                            )
-                                        } else {
-                                            navigator.navigate(
-                                                ThreadPageDestination(
-                                                    threadId = info.threadId!!.toLong(),
-                                                    postId = info.postId!!.toLong()
-                                                )
-                                            )
-                                        }
+                                    .debounceClickable(onClick = {
+                                        openMessageTarget(item, useQuotePid = false)
                                     })
                                     .padding(horizontal = 16.dp, vertical = 12.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -148,43 +229,58 @@ fun NotificationsListPage(
                                 if (info.replyer != null) {
                                     UserHeader(
                                         avatar = {
-                                            Avatar(
-                                                data = StringUtil.getAvatarUrl(info.replyer.portrait),
-                                                size = Sizes.Small,
-                                                contentDescription = null
-                                            )
+                                            Box {
+                                                Avatar(
+                                                    data = StringUtil.getAvatarUrl(info.replyer.portrait),
+                                                    size = Sizes.Small,
+                                                    contentDescription = null
+                                                )
+                                                if (item.isUnread) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(8.dp)
+                                                            .align(Alignment.TopEnd)
+                                                            .clip(CircleShape)
+                                                            .background(UnreadRedDot)
+                                                    )
+                                                }
+                                            }
                                         },
                                         name = {
                                             Text(
-                                                text = info.replyer.nameShow ?: info.replyer.name
-                                                ?: ""
+                                                text = info.replyer.nameShow ?: info.replyer.name ?: ""
                                             )
                                         },
                                         onClick = {
-                                            navigator.navigate(UserProfilePageDestination(info.replyer.id!!.toLong()))
+                                            if (item.isUnread) {
+                                                viewModel.send(NotificationsListUiIntent.MarkItemRead(item.itemId))
+                                            }
+                                            info.replyer.id?.toLongOrNull()?.takeIf { it > 0L }?.let { uid ->
+                                                navigator.navigate(UserProfilePageDestination(uid))
+                                            }
                                         },
                                         desc = {
-                                            Text(
-                                                text = DateTimeUtils.getRelativeTimeString(
-                                                    LocalContext.current,
-                                                    info.time!!
-                                                )
-                                            )
+                                            val timeText = info.time?.takeIf { it.isNotEmpty() }?.let {
+                                                DateTimeUtils.getRelativeTimeString(LocalContext.current, it)
+                                            }.orEmpty()
+                                            Text(text = timeText)
                                         },
                                     ) {}
                                 }
                                 EmoticonText(text = info.content ?: "")
-                                val quoteText = if (type == NotificationsType.ReplyMe) {
-                                    if ("1" == info.isFloor) {
-                                        info.quoteContent
-                                    } else {
-                                        stringResource(
-                                            id = R.string.text_message_list_item_reply_my_thread,
-                                            info.title ?: ""
-                                        )
+                                val quoteText = when (type) {
+                                    NotificationsType.ReplyMe -> {
+                                        if ("1" == info.isFloor) {
+                                            info.quoteContent
+                                        } else {
+                                            stringResource(
+                                                id = R.string.text_message_list_item_reply_my_thread,
+                                                info.title ?: ""
+                                            )
+                                        }
                                     }
-                                } else {
-                                    info.title
+                                    NotificationsType.AtMe -> info.title
+                                    NotificationsType.AgreeMe -> info.title?.takeIf { it.isNotBlank() }?.let { "原贴：$it" }
                                 }
                                 if (quoteText != null) {
                                     EmoticonText(
@@ -192,24 +288,8 @@ fun NotificationsListPage(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(6.dp))
-                                            .debounceClickable(onClick =  {
-                                                if (info.isFloor == "1") {
-                                                    navigator.navigate(
-                                                        SubPostsPageDestination(
-                                                            threadId = info.threadId!!.toLong(),
-                                                            postId = if (info.quotePid != null) info.quotePid.toLong() else 0,
-                                                            subPostId = info.postId!!.toLong(),
-                                                            loadFromSubPost = true
-                                                        )
-                                                    )
-                                                } else {
-                                                    navigator.navigate(
-                                                        ThreadPageDestination(
-                                                            threadId = info.threadId!!.toLong(),
-                                                            postId = info.postId!!.toLong()
-                                                        )
-                                                    )
-                                                }
+                                            .debounceClickable(onClick = {
+                                                openMessageTarget(item, useQuotePid = true)
                                             })
                                             .background(
                                                 ExtendedTheme.colors.chip,

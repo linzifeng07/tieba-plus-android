@@ -38,6 +38,7 @@ import androidx.compose.material.Tab
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Edit
@@ -127,6 +128,7 @@ import com.huanchengfly.tieba.post.utils.StringUtil
 import com.huanchengfly.tieba.post.utils.StringUtil.getShortNumString
 import com.huanchengfly.tieba.post.utils.TiebaUtil
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
+import com.huanchengfly.tieba.post.ui.page.destinations.ChatPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.FollowListPageDestination
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
@@ -998,6 +1000,33 @@ private fun UserProfileDetail(
                 )
             }
             Spacer(modifier = Modifier.weight(1f))
+            if (showBtn && !isSelf) {
+                Button(
+                    onClick = {
+                        navigator.navigate(
+                            ChatPageDestination(
+                                peerUid = user.get { id },
+                                peerName = user.get { nameShow }.ifEmpty { user.get { name } },
+                                peerPortrait = user.get { portrait },
+                            )
+                        )
+                    },
+                    colors = ButtonDefaults.outlinedButtonColors(),
+                    border = ButtonDefaults.outlinedBorder,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.ChatBubbleOutline,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(text = stringResource(id = R.string.title_dm))
+                    }
+                }
+            }
             if (showBtn) {
                 Button(
                     onClick = onBtnClick,

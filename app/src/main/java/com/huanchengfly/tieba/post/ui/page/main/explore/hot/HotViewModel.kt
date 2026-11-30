@@ -56,7 +56,7 @@ class HotViewModel @Inject constructor() :
                     HotPartialChange.Load.Success(
                         it.data_?.topicList ?: emptyList(),
                         it.data_?.hotThreadTabInfo ?: emptyList(),
-                        it.data_?.threadInfo ?: emptyList()
+                        it.data_?.threadInfo.orEmpty().filter { thread -> thread.ala_info == null }
                     )
                 }
                 .onStart { emit(HotPartialChange.Load.Start) }
@@ -67,7 +67,7 @@ class HotViewModel @Inject constructor() :
                 .map<HotThreadListResponse, HotPartialChange.RefreshThreadList> {
                     HotPartialChange.RefreshThreadList.Success(
                         tabCode,
-                        it.data_?.threadInfo ?: emptyList()
+                        it.data_?.threadInfo.orEmpty().filter { thread -> thread.ala_info == null }
                     )
                 }
                 .onStart { emit(HotPartialChange.RefreshThreadList.Start(tabCode)) }

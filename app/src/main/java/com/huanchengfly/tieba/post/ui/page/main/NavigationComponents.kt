@@ -15,10 +15,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -45,6 +47,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
@@ -217,19 +220,11 @@ fun NavigationDrawerContent(
                                     modifier = Modifier.size(24.dp),
                                 )
                                 if (navigationItem.badge) {
-                                    Text(
-                                        textAlign = TextAlign.Center,
-                                        fontSize = 10.sp,
-                                        color = White,
-                                        text = navigationItem.badgeText ?: "",
+                                    NavigationUnreadBadge(
+                                        text = navigationItem.badgeText,
                                         modifier = Modifier
-                                            .size(14.dp)
-                                            .clip(CircleShape)
                                             .align(Alignment.TopEnd)
-                                            .background(
-                                                color = MaterialTheme.colors.secondary,
-                                                shape = CircleShape
-                                            ),
+                                            .offset(x = 6.dp, y = (-4).dp),
                                     )
                                 }
                             }
@@ -333,19 +328,11 @@ fun NavigationRail(
                                 modifier = Modifier.size(16.dp),
                             )
                             if (navigationItem.badge) {
-                                Text(
-                                    textAlign = TextAlign.Center,
-                                    fontSize = 10.sp,
-                                    color = White,
-                                    text = navigationItem.badgeText ?: "",
+                                NavigationUnreadBadge(
+                                    text = navigationItem.badgeText,
                                     modifier = Modifier
-                                        .size(14.dp)
-                                        .clip(CircleShape)
                                         .align(Alignment.TopEnd)
-                                        .background(
-                                            color = MaterialTheme.colors.secondary,
-                                            shape = CircleShape
-                                        ),
+                                        .offset(x = 6.dp, y = (-4).dp),
                                 )
                             }
                         }
@@ -407,19 +394,11 @@ fun BottomNavigation(
                                 modifier = Modifier.size(24.dp),
                             )
                             if (navigationItem.badge) {
-                                Text(
-                                    textAlign = TextAlign.Center,
-                                    fontSize = 10.sp,
-                                    color = White,
-                                    text = navigationItem.badgeText ?: "",
+                                NavigationUnreadBadge(
+                                    text = navigationItem.badgeText,
                                     modifier = Modifier
-                                        .size(14.dp)
-                                        .clip(CircleShape)
                                         .align(Alignment.TopEnd)
-                                        .background(
-                                            color = MaterialTheme.colors.secondary,
-                                            shape = CircleShape
-                                        ),
+                                        .offset(x = 6.dp, y = (-4).dp),
                                 )
                             }
                         }
@@ -429,6 +408,35 @@ fun BottomNavigation(
                     alwaysShowLabel = false
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun NavigationUnreadBadge(
+    text: String?,
+    modifier: Modifier = Modifier,
+) {
+    val label = text.orEmpty()
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .height(16.dp)
+            .widthIn(min = 16.dp)
+            .clip(CircleShape)
+            .background(color = Color(0xFFFF3B30), shape = CircleShape)
+            .padding(horizontal = if (label.length > 1) 4.dp else 0.dp),
+    ) {
+        if (label.isNotEmpty()) {
+            Text(
+                text = label,
+                color = White,
+                fontSize = 10.sp,
+                lineHeight = 10.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+            )
         }
     }
 }

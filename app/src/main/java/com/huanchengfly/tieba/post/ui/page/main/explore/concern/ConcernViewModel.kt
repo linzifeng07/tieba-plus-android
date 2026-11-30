@@ -88,7 +88,7 @@ class ConcernViewModel @Inject constructor() :
                 .onStart { emit(ConcernPartialChange.Agree.Start(threadId, hasAgree xor 1)) }
 
         private fun UserLikeResponse.toData(): List<ConcernData> {
-            return data_?.threadInfo ?: emptyList()
+            return data_?.threadInfo?.filter { it.threadList?.ala_info == null } ?: emptyList()
         }
     }
 }

@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
 import com.huanchengfly.tieba.post.BuildConfig
@@ -74,7 +75,10 @@ fun AboutPage(
             Box(
                 modifier = Modifier.weight(1f)
             ) {
-                Column(modifier = Modifier.align(Alignment.Center)) {
+                Column(
+                    modifier = Modifier.align(Alignment.Center),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
                     Image(
                         painter = rememberDrawablePainter(
                             drawable = LocalContext.current.getDrawable(
@@ -84,11 +88,26 @@ fun AboutPage(
                         contentDescription = null,
                         modifier = Modifier.size(100.dp)
                     )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = stringResource(id = R.string.app_name),
+                        style = MaterialTheme.typography.h6,
+                        fontWeight = FontWeight.Bold,
+                        color = ExtendedTheme.colors.text
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "基于 HuanCheng65 / zzc10086 的 TiebaLite (GPL-3.0) 二次修改",
+                        style = MaterialTheme.typography.caption,
+                        color = ExtendedTheme.colors.textSecondary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 24.dp)
+                    )
                 }
             }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxWidth(0.5f)
+                modifier = Modifier.fillMaxWidth(0.72f)
             ) {
                 val context = LocalContext.current
                 TextButton(
@@ -100,11 +119,43 @@ fun AboutPage(
                         contentColor = ExtendedTheme.colors.text
                     ),
                     onClick = {
+                        launchUrl(context, navigator, "https://github.com/linzifeng07/tieba-plus-android")
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(text = "Tieba Plus 源码 (GPL-3.0)", modifier = Modifier.padding(vertical = 4.dp))
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                TextButton(
+                    shape = RoundedCornerShape(100),
+                    colors = ButtonDefaults.textButtonColors(
+                        backgroundColor = ExtendedTheme.colors.text.copy(
+                            alpha = 0.08f
+                        ),
+                        contentColor = ExtendedTheme.colors.textSecondary
+                    ),
+                    onClick = {
                         launchUrl(context, navigator, "https://github.com/zzc10086/TiebaLite")
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(text = stringResource(id = R.string.source_code), modifier = Modifier.padding(vertical = 4.dp))
+                    Text(text = "上游维护分支 (zzc10086/TiebaLite)", modifier = Modifier.padding(vertical = 4.dp))
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                TextButton(
+                    shape = RoundedCornerShape(100),
+                    colors = ButtonDefaults.textButtonColors(
+                        backgroundColor = ExtendedTheme.colors.text.copy(
+                            alpha = 0.06f
+                        ),
+                        contentColor = ExtendedTheme.colors.textSecondary
+                    ),
+                    onClick = {
+                        launchUrl(context, navigator, "https://github.com/HuanCheng65/TiebaLite")
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(text = "原作者项目 (HuanCheng65/TiebaLite)", modifier = Modifier.padding(vertical = 4.dp))
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(

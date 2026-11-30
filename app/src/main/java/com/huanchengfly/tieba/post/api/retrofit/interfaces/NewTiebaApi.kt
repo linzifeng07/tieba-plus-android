@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.api.retrofit.interfaces
 
+import com.google.gson.JsonObject
 import com.huanchengfly.tieba.post.api.Header
 import com.huanchengfly.tieba.post.api.models.CommonResponse
 import com.huanchengfly.tieba.post.api.models.MessageListBean
@@ -103,4 +104,12 @@ interface NewTiebaApi {
     fun agreeMe(
         @Field("pn") page: Int = 0
     ): Call<MessageListBean>
+
+    @Headers("${Header.FORCE_LOGIN}: ${Header.FORCE_LOGIN_TRUE}")
+    @POST("/c/u/feed/agreeme")
+    @FormUrlEncoded
+    fun agreeMeRawFlow(
+        @Field("id") lastId: String = "0",
+        @Field("rn") rn: Int = 20,
+    ): Flow<JsonObject>
 }

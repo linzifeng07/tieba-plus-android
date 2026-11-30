@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.page.main
 
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.graphics.ExperimentalAnimationGraphicsApi
@@ -13,16 +14,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -31,10 +37,11 @@ import com.huanchengfly.tieba.post.LocalNotificationCountFlow
 import com.huanchengfly.tieba.post.R
 import com.huanchengfly.tieba.post.arch.BaseComposeActivity.Companion.LocalWindowSizeClass
 import com.huanchengfly.tieba.post.arch.GlobalEvent
-import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.emitGlobalEvent
 import com.huanchengfly.tieba.post.arch.pageViewModel
+import com.huanchengfly.tieba.post.im.TiebaIMClient
 import com.huanchengfly.tieba.post.rememberPreferenceAsState
+import com.huanchengfly.tieba.post.toastShort
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.windowsizeclass.WindowHeightSizeClass
 import com.huanchengfly.tieba.post.ui.common.windowsizeclass.WindowWidthSizeClass
@@ -44,6 +51,7 @@ import com.huanchengfly.tieba.post.ui.page.main.home.HomePage
 import com.huanchengfly.tieba.post.ui.page.main.home.HomeUiIntent
 import com.huanchengfly.tieba.post.ui.page.main.home.HomeViewModel
 import com.huanchengfly.tieba.post.ui.page.main.notifications.NotificationsPage
+import com.huanchengfly.tieba.post.ui.page.main.notifications.TiebaMessageUnreadStore
 import com.huanchengfly.tieba.post.ui.page.main.user.UserPage
 import com.huanchengfly.tieba.post.ui.utils.DevicePosture
 import com.huanchengfly.tieba.post.ui.utils.MainNavigationContentPosition
@@ -56,6 +64,8 @@ import com.ramcosta.composedestinations.annotation.RootNavGraph
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.huanchengfly.tieba.post.utils.AccountUtil.LocalAccount
 
@@ -112,15 +122,24 @@ fun MainPage(
     val windowWidthSizeClass by rememberUpdatedState(newValue = windowSizeClass.widthSizeClass)
     val foldingDevicePosture by LocalDevicePosture.current
 
-    val messageCount by viewModel.uiState.collectPartialAsState(
-        prop1 = MainUiState::messageCount,
-        initial = 0
-    )
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val unreadSummary by TiebaMessageUnreadStore.summary.collectAsState()
 
     val notificationCountFlow = LocalNotificationCountFlow.current
     LaunchedEffect(null) {
         notificationCountFlow.collect {
             viewModel.send(MainUiIntent.NewMessage.Receive(it))
+            TiebaMessageUnreadStore.refreshFromServer()
+        }
+    }
+
+    LaunchedEffect(account?.uid) {
+        if (account != null) {
+            TiebaMessageUnreadStore.refreshFromServer()
+            TiebaIMClient.connectAndSyncIfNeeded()
+        } else {
+            TiebaMessageUnreadStore.resetForLogout()
         }
     }
 
@@ -189,11 +208,8 @@ fun MainPage(
                         AnimatedImageVector.animatedVectorResource(id = R.drawable.ic_animated_rounded_notifications)
                     },
                     title = { stringResource(id = R.string.title_notifications) },
-                    badge = messageCount > 0,
-                    badgeText = "$messageCount",
-                    onClick = {
-                        viewModel.send(MainUiIntent.NewMessage.Clear)
-                    },
+                    badge = unreadSummary.total > 0,
+                    badgeText = if (unreadSummary.total > 99) "99+" else unreadSummary.total.toString(),
                     content = {
                         NotificationsPage()
                     }
@@ -259,15 +275,53 @@ fun MainPage(
             }
         }
     }
-    val onReselected: (Int) -> Unit = {
-        coroutineScope.emitGlobalEvent(
-            GlobalEvent.Refresh(key = navigationItems[it].id)
-        )
+    var lastNotificationTapAt by remember { mutableLongStateOf(0L) }
+    var pendingNotificationReselectJob by remember { mutableStateOf<Job?>(null) }
+
+    val onChangePosition: (Int) -> Unit = { targetIndex ->
+        val itemId = navigationItems.getOrNull(targetIndex)?.id
+        if (itemId == "notification") {
+            lastNotificationTapAt = SystemClock.elapsedRealtime()
+            pendingNotificationReselectJob?.cancel()
+            pendingNotificationReselectJob = null
+        } else {
+            lastNotificationTapAt = 0L
+            pendingNotificationReselectJob?.cancel()
+            pendingNotificationReselectJob = null
+        }
+        coroutineScope.launch { pagerState.scrollToPage(targetIndex) }
+    }
+
+    val onReselected: (Int) -> Unit = { targetIndex ->
+        val itemId = navigationItems.getOrNull(targetIndex)?.id
+        if (itemId == "notification") {
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastNotificationTapAt in 1..380L) {
+                lastNotificationTapAt = 0L
+                pendingNotificationReselectJob?.cancel()
+                pendingNotificationReselectJob = null
+                TiebaMessageUnreadStore.markAllRead()
+                viewModel.send(MainUiIntent.NewMessage.Clear)
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                context.toastShort("已全部标为已读")
+            } else {
+                lastNotificationTapAt = now
+                pendingNotificationReselectJob?.cancel()
+                pendingNotificationReselectJob = coroutineScope.launch {
+                    delay(380L)
+                    emitGlobalEvent(GlobalEvent.Refresh(key = "notification"))
+                }
+            }
+        } else if (itemId != null) {
+            coroutineScope.emitGlobalEvent(
+                GlobalEvent.Refresh(key = itemId)
+            )
+        }
     }
     ProvideNavigator(navigator = navigator) {
         NavigationWrapper(
             currentPosition = pagerState.currentPage,
-            onChangePosition = { coroutineScope.launch { pagerState.scrollToPage(it) } },
+            onChangePosition = onChangePosition,
             onReselected = onReselected,
             navigationItems = navigationItems,
             navigationType = navigationType,
@@ -280,9 +334,7 @@ fun MainPage(
                     AnimatedVisibility(visible = navigationType == MainNavigationType.BOTTOM_NAVIGATION) {
                         BottomNavigation(
                             currentPosition = pagerState.currentPage,
-                            onChangePosition = {
-                                coroutineScope.launch { pagerState.scrollToPage(it) }
-                            },
+                            onChangePosition = onChangePosition,
                             onReselected = onReselected,
                             navigationItems = navigationItems,
                             themeColors = themeColors,
