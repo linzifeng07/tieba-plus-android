@@ -39,6 +39,8 @@ import androidx.compose.material.Tab
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.CropSquare
+import androidx.compose.material.icons.outlined.ViewSidebar
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Refresh
@@ -46,6 +48,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.VerticalAlignTop
 import androidx.compose.material.rememberScaffoldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -55,6 +58,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -77,6 +81,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastForEach
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import com.eygraber.compose.placeholder.PlaceholderHighlight
@@ -96,6 +101,7 @@ import com.huanchengfly.tieba.post.dataStore
 import com.huanchengfly.tieba.post.getInt
 import com.huanchengfly.tieba.post.models.ForumHistoryExtra
 import com.huanchengfly.tieba.post.models.database.History
+import com.huanchengfly.tieba.post.rememberPreferenceAsState
 import com.huanchengfly.tieba.post.toastShort
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
@@ -116,14 +122,18 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.ConfirmDialog
 import com.huanchengfly.tieba.post.ui.widgets.compose.FeedCardPlaceholder
 import com.huanchengfly.tieba.post.ui.widgets.compose.LazyLoad
 import com.huanchengfly.tieba.post.ui.widgets.compose.LazyLoadHorizontalPager
+import com.huanchengfly.tieba.post.ui.widgets.compose.LocalSplitThreadOpener
 import com.huanchengfly.tieba.post.ui.widgets.compose.MenuScope
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyScaffold
 import com.huanchengfly.tieba.post.ui.widgets.compose.PagerTabIndicator
 import com.huanchengfly.tieba.post.ui.widgets.compose.PullToRefreshLayout
 import com.huanchengfly.tieba.post.ui.widgets.compose.ScrollableTabRow
 import com.huanchengfly.tieba.post.ui.widgets.compose.Sizes
+import com.huanchengfly.tieba.post.ui.widgets.compose.SplitThreadTarget
 import com.huanchengfly.tieba.post.ui.widgets.compose.TabClickMenu
 import com.huanchengfly.tieba.post.ui.widgets.compose.Toolbar
+import com.huanchengfly.tieba.post.ui.widgets.compose.WideScreenSplitDefaults
+import com.huanchengfly.tieba.post.ui.widgets.compose.WideScreenSplitLayout
 import com.huanchengfly.tieba.post.ui.widgets.compose.debounceClickable
 import com.huanchengfly.tieba.post.ui.widgets.compose.picker.ListSinglePicker
 import com.huanchengfly.tieba.post.ui.widgets.compose.rememberDialogState
@@ -578,33 +588,110 @@ fun ForumPage(
         } else context.toastShort(R.string.toast_add_thread_failed)
     }
 
-    ProvideNavigator(navigator = navigator) {
-        StateScreen(
-            modifier = Modifier.fillMaxSize(),
-            isEmpty = forumInfo == null,
-            isError = isError,
-            isLoading = isLoading,
-            onReload = {
-                viewModel.send(
-                    ForumUiIntent.Load(
-                        forumName,
-                        getSortType(context, forumName)
-                    )
-                )
-            },
-            loadingScreen = {
-                LoadingPlaceholder(forumName)
+    val wideScreenSplitEnabled by rememberPreferenceAsState(
+        key = booleanPreferencesKey(WideScreenSplitDefaults.PREF_KEY),
+        defaultValue = context.appPreferences.wideScreenSplitEnabled,
+    )
+    var canShowSplit by remember { mutableStateOf(false) }
+    var activeThread by remember { mutableStateOf<SplitThreadTarget?>(null) }
+    var isDetailExpanded by remember { mutableStateOf(false) }
+    var scrollToTopTrigger by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(wideScreenSplitEnabled) {
+        if (!wideScreenSplitEnabled && activeThread != null) {
+            activeThread = null
+            isDetailExpanded = false
+        }
+    }
+
+    val latestCanShowSplit by rememberUpdatedState(canShowSplit)
+    val latestSplitEnabled by rememberUpdatedState(wideScreenSplitEnabled)
+    val latestActiveThread by rememberUpdatedState(activeThread)
+    val splitOpener = remember {
+        { target: SplitThreadTarget ->
+            if (!latestCanShowSplit || !latestSplitEnabled) {
+                false
+            } else if (latestActiveThread?.sessionKey == target.sessionKey) {
+                scrollToTopTrigger += 1
+                true
+            } else {
+                activeThread = target
+                isDetailExpanded = false
+                true
             }
-        ) {
-            MyScaffold(
-                scaffoldState = scaffoldState,
-                backgroundColor = Color.Transparent,
-                modifier = Modifier.fillMaxSize(),
-                topBar = {
-                    ForumToolbar(
-                        forumName = forumName,
-                        showTitle = !isShowTopBarArea,
-                        menuContent = {
+        }
+    }
+
+    ProvideNavigator(navigator = navigator) {
+        WideScreenSplitLayout(
+            activeTarget = activeThread,
+            splitMinWidth = WideScreenSplitDefaults.ForumSplitMinWidth,
+            isDetailExpanded = isDetailExpanded,
+            showForumChipInDetail = false,
+            scrollToTopTrigger = scrollToTopTrigger,
+            onCanShowSplitChanged = { canShowSplit = it },
+            onToggleExpanded = { isDetailExpanded = !isDetailExpanded },
+            onCloseDetail = { refreshForum ->
+                activeThread = null
+                isDetailExpanded = false
+                if (refreshForum) {
+                    coroutineScope.launch {
+                        if (currentPage >= 2) {
+                            emitGlobalEvent(GeneralTabListUiEvent.Refresh())
+                        } else {
+                            emitGlobalEvent(
+                                ForumThreadListUiEvent.Refresh(
+                                    currentPage == 1,
+                                    getSortType(context, forumName)
+                                )
+                            )
+                        }
+                    }
+                }
+            },
+        ) { splitAvailable, _ ->
+            CompositionLocalProvider(
+                LocalSplitThreadOpener provides splitOpener,
+            ) {
+                StateScreen(
+                    modifier = Modifier.fillMaxSize(),
+                    isEmpty = forumInfo == null,
+                    isError = isError,
+                    isLoading = isLoading,
+                    onReload = {
+                        viewModel.send(
+                            ForumUiIntent.Load(
+                                forumName,
+                                getSortType(context, forumName)
+                            )
+                        )
+                    },
+                    loadingScreen = {
+                        LoadingPlaceholder(forumName)
+                    }
+                ) {
+                    MyScaffold(
+                        scaffoldState = scaffoldState,
+                        backgroundColor = Color.Transparent,
+                        modifier = Modifier.fillMaxSize(),
+                        topBar = {
+                            ForumToolbar(
+                                forumName = forumName,
+                                showTitle = !isShowTopBarArea || activeThread != null,
+                                canShowSplit = splitAvailable,
+                                splitEnabled = wideScreenSplitEnabled,
+                                onToggleSplit = {
+                                    val next = !wideScreenSplitEnabled
+                                    context.appPreferences.wideScreenSplitEnabled = next
+                                    if (!next && activeThread != null) {
+                                        activeThread = null
+                                        isDetailExpanded = false
+                                    }
+                                    context.toastShort(
+                                        if (next) "已切换：自动双列（新版）" else "已切换：点击单列（旧版）"
+                                    )
+                                },
+                                menuContent = {
                             DropdownMenuItem(
                                 onClick = {
                                     shareForum(context, forumName)
@@ -1048,6 +1135,8 @@ fun ForumPage(
                 }
             }
         }
+        }
+        }
     }
 }
 
@@ -1138,6 +1227,9 @@ private fun ForumToolbar(
     showTitle: Boolean,
     menuContent: @Composable (MenuScope.() -> Unit)? = null,
     forumId: Long? = null,
+    canShowSplit: Boolean = false,
+    splitEnabled: Boolean = true,
+    onToggleSplit: (() -> Unit)? = null,
 ) {
     val navigator = LocalNavigator.current
     Toolbar(
@@ -1146,16 +1238,30 @@ private fun ForumToolbar(
                 text = stringResource(
                     id = R.string.title_forum,
                     forumName
-                )
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         },
         navigationIcon = {
             BackNavigationIcon(onBackPressed = {
-                val navigateUp =
-                    navigator.navigateUp()
+                navigator.navigateUp()
             })
         },
         actions = {
+            if (canShowSplit && onToggleSplit != null) {
+                IconButton(onClick = onToggleSplit) {
+                    Icon(
+                        imageVector = if (splitEnabled) Icons.Outlined.ViewSidebar else Icons.Outlined.CropSquare,
+                        contentDescription = if (splitEnabled) {
+                            "当前为自动双列分栏（新版），点击切换为点击单列（旧版）"
+                        } else {
+                            "当前为点击单列（旧版），点击切换为自动双列分栏（新版）"
+                        },
+                        tint = if (splitEnabled) ExtendedTheme.colors.primary else ExtendedTheme.colors.onTopBar,
+                    )
+                }
+            }
             if (forumId != null) {
                 var lastClickTime by remember { mutableLongStateOf(0L) }
                 IconButton(
@@ -1203,6 +1309,10 @@ private fun RowScope.StatCardItem(
     statNum: Int,
     statText: String
 ) {
+    val context = LocalContext.current
+    val bebasFontFamily = remember(context) {
+        FontFamily(Typeface.createFromAsset(context.assets, "bebas.ttf"))
+    }
     Column(
         modifier = Modifier.weight(1f),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1210,12 +1320,7 @@ private fun RowScope.StatCardItem(
         Text(
             text = statNum.getShortNumString(),
             fontSize = 20.sp,
-            fontFamily = FontFamily(
-                Typeface.createFromAsset(
-                    LocalContext.current.assets,
-                    "bebas.ttf"
-                )
-            ),
+            fontFamily = bebasFontFamily,
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(

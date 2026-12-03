@@ -372,6 +372,13 @@ object TiebaIMStore {
         Unit
     }
 
+    /**
+     * 清空所有本地缓存的 priv_gid（用于升级迁移，清除旧版共享 CUID 可能缓存的错误会话组 ID；保留本地消息记录）。
+     */
+    fun clearAllPrivGids(): Unit = synchronized(lock) {
+        dbHelper.writableDatabase.execSQL("UPDATE im_account_cursor SET priv_gid = 0")
+    }
+
     fun conversations(ownerUid: String): List<TiebaDMConversation> = synchronized(lock) {
         if (ownerUid.isEmpty()) return emptyList()
         val result = mutableListOf<TiebaDMConversation>()

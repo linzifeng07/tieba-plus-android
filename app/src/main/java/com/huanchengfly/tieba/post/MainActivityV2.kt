@@ -21,6 +21,7 @@ import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -92,8 +93,10 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.AvatarIcon
 import com.huanchengfly.tieba.post.ui.widgets.compose.Dialog
 import com.huanchengfly.tieba.post.ui.widgets.compose.DialogNegativeButton
 import com.huanchengfly.tieba.post.ui.widgets.compose.DialogPositiveButton
+import com.huanchengfly.tieba.post.ui.widgets.compose.InteractionDisclaimerScreen
 import com.huanchengfly.tieba.post.ui.widgets.compose.Sizes
 import com.huanchengfly.tieba.post.ui.widgets.compose.rememberDialogState
+import com.huanchengfly.tieba.post.ui.widgets.compose.rememberDisclaimerAccepted
 import com.huanchengfly.tieba.post.utils.AccountUtil
 import com.huanchengfly.tieba.post.utils.ClientUtils
 import com.huanchengfly.tieba.post.utils.JobServiceUtil
@@ -434,8 +437,11 @@ class MainActivityV2 : BaseComposeActivity() {
     @OptIn(ExperimentalMaterialApi::class)
     @Composable
     override fun Content() {
+        val disclaimerAccepted = rememberDisclaimerAccepted()
         val okSignAlertDialogState = rememberDialogState()
-        ClipBoardDetectDialog()
+        if (disclaimerAccepted) {
+            ClipBoardDetectDialog()
+        }
         AlertDialog(
             dialogState = okSignAlertDialogState,
             title = { Text(text = stringResource(id = R.string.title_dialog_oksign_battery_optimization)) },
@@ -458,10 +464,12 @@ class MainActivityV2 : BaseComposeActivity() {
                 )
             },
         )
-        LaunchedEffect(Unit) {
-            if (appPreferences.autoSign && !isIgnoringBatteryOptimizations() && !appPreferences.ignoreBatteryOptimizationsDialog) {
+        LaunchedEffect(disclaimerAccepted) {
+            if (disclaimerAccepted && appPreferences.autoSign && !isIgnoringBatteryOptimizations() && !appPreferences.ignoreBatteryOptimizationsDialog) {
                 okSignAlertDialogState.show()
             }
+        }
+        LaunchedEffect(Unit) {
             onGlobalEvent<GlobalEvent.StartSelectImages> { event ->
                 val request = PickMediasRequest(event.id, event.maxCount, event.mediaType)
                 if (shouldUsePhotoPicker()) {
@@ -497,34 +505,43 @@ class MainActivityV2 : BaseComposeActivity() {
             }
         }
         TiebaLiteLocalProvider {
-            TranslucentThemeBackground {
-                val navController = rememberNavController()
-                val engine = TiebaNavHostDefaults.rememberNavHostEngine()
-                val navigator = TiebaNavHostDefaults.rememberBottomSheetNavigator()
-                val currentDestination by navController.currentDestinationAsState()
+            Box(modifier = Modifier.fillMaxSize()) {
+                TranslucentThemeBackground {
+                    val navController = rememberNavController()
+                    val engine = TiebaNavHostDefaults.rememberNavHostEngine()
+                    val navigator = TiebaNavHostDefaults.rememberBottomSheetNavigator()
+                    val currentDestination by navController.currentDestinationAsState()
 
-                navController.navigatorProvider += navigator
+                    navController.navigatorProvider += navigator
 
-                CompositionLocalProvider(
-                    LocalNavController provides navController,
-                    LocalDestination provides currentDestination,
-                ) {
-                    ModalBottomSheetLayout(
-                        bottomSheetNavigator = navigator,
-                        sheetShape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
-                        sheetBackgroundColor = ExtendedTheme.colors.windowBackground,
-                        scrimColor = Color.Black.copy(alpha = 0.32f),
+                    CompositionLocalProvider(
+                        LocalNavController provides navController,
+                        LocalDestination provides currentDestination,
                     ) {
-                        DestinationsNavHost(
-                            navController = navController,
-                            navGraph = NavGraphs.root,
-                            engine = engine,
-                        )
+                        ModalBottomSheetLayout(
+                            bottomSheetNavigator = navigator,
+                            sheetShape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
+                            sheetBackgroundColor = ExtendedTheme.colors.windowBackground,
+                            scrimColor = Color.Black.copy(alpha = 0.32f),
+                        ) {
+                            DestinationsNavHost(
+                                navController = navController,
+                                navGraph = NavGraphs.root,
+                                engine = engine,
+                            )
+                        }
+                    }
+
+                    SideEffect {
+                        myNavController = navController
                     }
                 }
 
-                SideEffect {
-                    myNavController = navController
+                if (!disclaimerAccepted) {
+                    InteractionDisclaimerScreen(
+                        mandatory = true,
+                        onAccepted = {},
+                    )
                 }
             }
         }

@@ -25,6 +25,7 @@ import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,8 +59,11 @@ import com.huanchengfly.tieba.post.ui.page.destinations.UserProfilePageDestinati
 import com.huanchengfly.tieba.post.ui.widgets.compose.Container
 import com.huanchengfly.tieba.post.ui.widgets.compose.FeedCard
 import com.huanchengfly.tieba.post.ui.widgets.compose.LazyLoad
+import com.huanchengfly.tieba.post.ui.widgets.compose.LocalSplitThreadOpener
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyLazyColumn
 import com.huanchengfly.tieba.post.ui.widgets.compose.ProvideContentColor
+import com.huanchengfly.tieba.post.ui.widgets.compose.SplitSelectionOverlay
+import com.huanchengfly.tieba.post.ui.widgets.compose.SplitThreadTarget
 import com.huanchengfly.tieba.post.ui.widgets.compose.VerticalDivider
 import com.huanchengfly.tieba.post.ui.widgets.compose.VerticalGrid
 import com.huanchengfly.tieba.post.ui.widgets.compose.debounceClickable
@@ -84,6 +88,11 @@ fun HotPage(
         viewModel.send(HotUiIntent.Load)
     }
     val navigator = LocalNavigator.current
+    val splitOpener = LocalSplitThreadOpener.current
+    val context = LocalContext.current
+    val bebasFontFamily = remember(context) {
+        FontFamily(Typeface.createFromAsset(context.assets, "bebas.ttf"))
+    }
     val isLoading by viewModel.uiState.collectPartialAsState(
         prop1 = HotUiState::isRefreshing,
         initial = false
@@ -155,12 +164,7 @@ fun HotPage(
                                                 ContentAlpha.medium
                                             )
                                         },
-                                        fontFamily = FontFamily(
-                                            Typeface.createFromAsset(
-                                                LocalContext.current.assets,
-                                                "bebas.ttf"
-                                            )
-                                        ),
+                                        fontFamily = bebasFontFamily,
                                         modifier = Modifier
                                             .padding(bottom = 2.dp)
                                     )
@@ -295,63 +299,86 @@ fun HotPage(
                         key = { _, item -> "Thread_${item.get { threadId }}" }
                     ) { index, item ->
                         Container {
-                            FeedCard(
-                                item = item,
-                                onClick = {
-                                    navigator.navigate(
-                                        ThreadPageDestination(
+                            Box(modifier = Modifier.fillMaxWidth()) {
+                                FeedCard(
+                                    item = item,
+                                    onClick = {
+                                        val target = SplitThreadTarget(
                                             threadId = it.id,
-                                            threadInfo = it
+                                            forumId = it.forumId.takeIf { fid -> fid > 0L },
+                                            threadInfo = it,
+                                            forumName = it.forumName.ifBlank { it.forumInfo?.name },
                                         )
-                                    )
-                                },
-                                onClickReply = {
-                                    navigator.navigate(
-                                        ThreadPageDestination(
+                                        if (splitOpener?.invoke(target) != true) {
+                                            navigator.navigate(
+                                                ThreadPageDestination(
+                                                    threadId = it.id,
+                                                    threadInfo = it
+                                                )
+                                            )
+                                        }
+                                    },
+                                    onClickReply = {
+                                        val target = SplitThreadTarget(
                                             threadId = it.id,
-                                            scrollToReply = true
+                                            forumId = it.forumId.takeIf { fid -> fid > 0L },
+                                            threadInfo = it,
+                                            scrollToReply = true,
+                                            forumName = it.forumName.ifBlank { it.forumInfo?.name },
                                         )
-                                    )
-                                },
-                                onAgree = {
-                                    viewModel.send(
-                                        HotUiIntent.Agree(
-                                            threadId = it.threadId,
-                                            postId = it.firstPostId,
-                                            hasAgree = it.hasAgree
+                                        if (splitOpener?.invoke(target) != true) {
+                                            navigator.navigate(
+                                                ThreadPageDestination(
+                                                    threadId = it.id,
+                                                    scrollToReply = true
+                                                )
+                                            )
+                                        }
+                                    },
+                                    onAgree = {
+                                        viewModel.send(
+                                            HotUiIntent.Agree(
+                                                threadId = it.threadId,
+                                                postId = it.firstPostId,
+                                                hasAgree = it.hasAgree
+                                            )
                                         )
-                                    )
-                                },
-                                onClickForum = { navigator.navigate(ForumPageDestination(it.name)) },
-                                onClickUser = { navigator.navigate(UserProfilePageDestination(it.id)) },
-                            ) {
-                                Column(
-                                    horizontalAlignment = Alignment.End,
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    },
+                                    onClickForum = { navigator.navigate(ForumPageDestination(it.name)) },
+                                    onClickUser = { navigator.navigate(UserProfilePageDestination(it.id)) },
                                 ) {
-                                    val color = when (index) {
-                                        0 -> RedA700
-                                        1 -> OrangeA700
-                                        2 -> Yellow
-                                        else -> MaterialTheme.colors.onBackground.copy(
-                                            ContentAlpha.medium
+                                    Column(
+                                        horizontalAlignment = Alignment.End,
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        val color = when (index) {
+                                            0 -> RedA700
+                                            1 -> OrangeA700
+                                            2 -> Yellow
+                                            else -> MaterialTheme.colors.onBackground.copy(
+                                                ContentAlpha.medium
+                                            )
+                                        }
+                                        Text(
+                                            text = "${index + 1}",
+                                            color = color,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 16.sp
+                                        )
+                                        Text(
+                                            text = stringResource(
+                                                id = R.string.hot_num,
+                                                item.get { hotNum }.getShortNumString()
+                                            ),
+                                            style = MaterialTheme.typography.caption,
+                                            color = color
                                         )
                                     }
-                                    Text(
-                                        text = "${index + 1}",
-                                        color = color,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 16.sp
-                                    )
-                                    Text(
-                                        text = stringResource(
-                                            id = R.string.hot_num,
-                                            item.get { hotNum }.getShortNumString()
-                                        ),
-                                        style = MaterialTheme.typography.caption,
-                                        color = color
-                                    )
                                 }
+                                SplitSelectionOverlay(
+                                    threadId = item.get { id },
+                                    modifier = Modifier.matchParentSize(),
+                                )
                             }
                         }
 //                        ThreadListItem(

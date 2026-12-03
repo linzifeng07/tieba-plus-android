@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.SecurityUpdateWarning
 import androidx.compose.material.icons.outlined.SpeakerNotesOff
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.Verified
+import androidx.compose.material.icons.outlined.ViewSidebar
 import androidx.compose.material.icons.outlined.WatchLater
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -76,6 +77,25 @@ fun HabitSettingsPage(
                 .padding(paddingValues)
                 .fillMaxSize(),
         ) {
+            prefsItem {
+                SwitchPref(
+                    key = "wideScreenSplitEnabled",
+                    title = "大屏自动双列分栏",
+                    defaultChecked = true,
+                    summary = {
+                        "开启后在平板 / 折叠屏展开态点开动态或贴吧帖子自动左右分栏（新版）；关闭则点击后保持单列全屏打开（旧版），也可在动态/贴吧顶栏一键切换"
+                    },
+                    leadingIcon = {
+                        LeadingIcon {
+                            AvatarIcon(
+                                icon = Icons.Outlined.ViewSidebar,
+                                size = Sizes.Small,
+                                contentDescription = null,
+                            )
+                        }
+                    },
+                )
+            }
             prefsItem {
                 ListPref(
                     key = "image_load_type",

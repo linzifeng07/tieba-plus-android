@@ -149,6 +149,16 @@ open class AppPreferencesUtils private constructor(ctx: Context) {
 
     var listSingle by DataStoreDelegates.boolean(defaultValue = false)
 
+    var wideScreenSplitEnabled by DataStoreDelegates.boolean(
+        defaultValue = true,
+        key = "wideScreenSplitEnabled"
+    )
+
+    var interactionDisclaimerAcceptedV1 by DataStoreDelegates.boolean(
+        defaultValue = false,
+        key = "interaction_disclaimer_accepted_v1"
+    )
+
     var littleTail by DataStoreDelegates.string(key = "little_tail")
 
     var loadPictureWhenScroll by DataStoreDelegates.boolean(defaultValue = true)

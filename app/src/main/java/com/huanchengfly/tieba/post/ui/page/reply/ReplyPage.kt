@@ -51,6 +51,7 @@ import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.outlined.EmojiEmotions
+import androidx.compose.material.icons.outlined.GppMaybe
 import androidx.compose.material.icons.outlined.InsertPhoto
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
@@ -108,7 +109,9 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.Dialog
 import com.huanchengfly.tieba.post.ui.widgets.compose.DialogNegativeButton
 import com.huanchengfly.tieba.post.ui.widgets.compose.DialogPositiveButton
 import com.huanchengfly.tieba.post.ui.widgets.compose.DialogState
+import com.huanchengfly.tieba.post.ui.widgets.compose.InteractionDisclaimerDialog
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyBackHandler
+import com.huanchengfly.tieba.post.ui.widgets.compose.TiebaInteractionDisclaimer
 import com.huanchengfly.tieba.post.ui.widgets.compose.VerticalDivider
 import com.huanchengfly.tieba.post.ui.widgets.compose.rememberDialogState
 import com.huanchengfly.tieba.post.ui.widgets.edittext.widget.UndoableEditText
@@ -588,9 +591,63 @@ internal fun ReplyPageContent(
 //                placeholder = { Text(text = stringResource(id = R.string.tip_reply)) },
 //            )
         }
-        Row(
+    var showReadOnlyDisclaimer by remember { mutableStateOf(false) }
+    var pendingSendAfterDisclaimer by remember { mutableStateOf(false) }
+
+    fun executeSend() {
+        val replyContent = if (subPostId == null || subPostId == 0L) {
+            getText()
+        } else {
+            "回复 #(reply, ${replyUserPortrait}, ${replyUserName}) :${getText()}"
+        }
+        if (selectedImageList.isEmpty()) {
+            viewModel.send(
+                ReplyUiIntent.Send(
+                    content = replyContent,
+                    forumId = forumId,
+                    forumName = forumName,
+                    threadId = threadId,
+                    tbs = curTbs,
+                    title = threadTitle.takeIf { isTopicThread },
+                    postId = postId,
+                    subPostId = subPostId,
+                    replyUserId = replyUserId
+                )
+            )
+        } else {
+            waitUploadSuccessToSend = true
+            viewModel.send(
+                ReplyUiIntent.UploadImages(
+                    forumName,
+                    selectedImageList,
+                    isOriginImage
+                )
+            )
+        }
+    }
+
+    if (showReadOnlyDisclaimer) {
+        InteractionDisclaimerDialog(
+            mandatory = false,
+            onDismiss = { showReadOnlyDisclaimer = false },
+        )
+    }
+
+    if (pendingSendAfterDisclaimer) {
+        InteractionDisclaimerDialog(
+            mandatory = true,
+            onDismiss = { pendingSendAfterDisclaimer = false },
+            onAccepted = {
+                pendingSendAfterDisclaimer = false
+                executeSend()
+            },
+        )
+    }
+
+    Row(
             modifier = Modifier.padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(24.dp)
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             IconButton(
                 onClick = { switchToPanel(EMOJI) },
@@ -630,6 +687,28 @@ internal fun ReplyPageContent(
                     }
                 }
             }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier
+                    .clickable {
+                        keyboardController?.hide()
+                        showReadOnlyDisclaimer = true
+                    }
+                    .padding(horizontal = 4.dp, vertical = 4.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.GppMaybe,
+                    contentDescription = "查看免责声明",
+                    tint = ExtendedTheme.colors.textSecondary,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = "免责声明",
+                    fontSize = 12.sp,
+                    color = ExtendedTheme.colors.textSecondary,
+                )
+            }
 //            IconButton(
 //                onClick = { switchToPanel(VOICE) },
 //                modifier = Modifier.size(24.dp)
@@ -650,34 +729,11 @@ internal fun ReplyPageContent(
             } else {
                 IconButton(
                     onClick = {
-                        val replyContent = if (subPostId == null || subPostId == 0L) {
-                            getText()
+                        if (TiebaInteractionDisclaimer.isAccepted(context)) {
+                            executeSend()
                         } else {
-                            "回复 #(reply, ${replyUserPortrait}, ${replyUserName}) :${getText()}"
-                        }
-                        if (selectedImageList.isEmpty()) {
-                            viewModel.send(
-                                ReplyUiIntent.Send(
-                                    content = replyContent,
-                                    forumId = forumId,
-                                    forumName = forumName,
-                                    threadId = threadId,
-                                    tbs = curTbs,
-                                    title = threadTitle.takeIf { isTopicThread },
-                                    postId = postId,
-                                    subPostId = subPostId,
-                                    replyUserId = replyUserId
-                                )
-                            )
-                        } else {
-                            waitUploadSuccessToSend = true
-                            viewModel.send(
-                                ReplyUiIntent.UploadImages(
-                                    forumName,
-                                    selectedImageList,
-                                    isOriginImage
-                                )
-                            )
+                            keyboardController?.hide()
+                            pendingSendAfterDisclaimer = true
                         }
                     },
                     enabled = canSend,

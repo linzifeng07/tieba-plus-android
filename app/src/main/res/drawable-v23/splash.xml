@@ -12,10 +12,10 @@
         </shape>
     </item>
     <item
-        android:width="120dp"
-        android:height="120dp"
+        android:width="180dp"
+        android:height="180dp"
         android:gravity="center">
-        <bitmap android:src="@drawable/ic_splash" />
+        <bitmap android:src="@drawable/ic_splash_ios_logo" />
     </item>
     <item
         android:width="200dp"

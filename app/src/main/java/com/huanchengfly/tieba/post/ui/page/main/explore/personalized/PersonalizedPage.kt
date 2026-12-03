@@ -70,7 +70,10 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.ErrorScreen
 import com.huanchengfly.tieba.post.ui.widgets.compose.FeedCard
 import com.huanchengfly.tieba.post.ui.widgets.compose.LazyLoad
 import com.huanchengfly.tieba.post.ui.widgets.compose.LoadMoreLayout
+import com.huanchengfly.tieba.post.ui.widgets.compose.LocalSplitThreadOpener
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyLazyColumn
+import com.huanchengfly.tieba.post.ui.widgets.compose.SplitSelectionOverlay
+import com.huanchengfly.tieba.post.ui.widgets.compose.SplitThreadTarget
 import com.huanchengfly.tieba.post.ui.widgets.compose.VerticalDivider
 import com.huanchengfly.tieba.post.ui.widgets.compose.states.StateScreen
 import kotlinx.collections.immutable.ImmutableList
@@ -88,6 +91,7 @@ fun PersonalizedPage(
         viewModel.initialized = true
     }
     val navigator = LocalNavigator.current
+    val splitOpener = LocalSplitThreadOpener.current
     val isRefreshing by viewModel.uiState.collectPartialAsState(
         prop1 = PersonalizedUiState::isRefreshing,
         initial = false
@@ -195,22 +199,39 @@ fun PersonalizedPage(
                     refreshPositionProvider = { refreshPosition },
                     hiddenThreadIdsProvider = { hiddenThreadIds },
                     onItemClick = {
-                        navigator.navigate(
-                            ThreadPageDestination(
-                                it.id,
-                                it.forumId,
-                                threadInfo = it
-                            )
+                        val target = SplitThreadTarget(
+                            threadId = it.id,
+                            forumId = it.forumId.takeIf { fid -> fid > 0L },
+                            threadInfo = it,
+                            forumName = it.forumName.ifBlank { it.forumInfo?.name },
                         )
+                        if (splitOpener?.invoke(target) != true) {
+                            navigator.navigate(
+                                ThreadPageDestination(
+                                    it.id,
+                                    it.forumId,
+                                    threadInfo = it
+                                )
+                            )
+                        }
                     },
                     onItemReplyClick = {
-                        navigator.navigate(
-                            ThreadPageDestination(
-                                it.id,
-                                it.forumId,
-                                scrollToReply = true
-                            )
+                        val target = SplitThreadTarget(
+                            threadId = it.id,
+                            forumId = it.forumId.takeIf { fid -> fid > 0L },
+                            threadInfo = it,
+                            scrollToReply = true,
+                            forumName = it.forumName.ifBlank { it.forumInfo?.name },
                         )
+                        if (splitOpener?.invoke(target) != true) {
+                            navigator.navigate(
+                                ThreadPageDestination(
+                                    it.id,
+                                    it.forumId,
+                                    scrollToReply = true
+                                )
+                            )
+                        }
                     },
                     onAgree = {
                         viewModel.send(
@@ -341,26 +362,32 @@ private fun FeedList(
                                 .padding(vertical = 8.dp, horizontal = 16.dp)
                         ) {
                             Column {
-                                FeedCard(
-                                    item = item,
-                                    onClick = onItemClick,
-                                    onClickReply = onItemReplyClick,
-                                    onAgree = onAgree,
-                                    onClickForum = remember {
-                                        {
-                                            onOpenForum(it.name)
-                                        }
-                                    },
-                                    onClickUser = onClickUser,
-                                ) {
-                                    if (personalized != null) {
-                                        Dislike(
-                                            personalized = personalized,
-                                            onDislike = { clickTime, reasons ->
-                                                onDislike(item.get(), clickTime, reasons)
+                                Box(modifier = Modifier.fillMaxWidth()) {
+                                    FeedCard(
+                                        item = item,
+                                        onClick = onItemClick,
+                                        onClickReply = onItemReplyClick,
+                                        onAgree = onAgree,
+                                        onClickForum = remember {
+                                            {
+                                                onOpenForum(it.name)
                                             }
-                                        )
+                                        },
+                                        onClickUser = onClickUser,
+                                    ) {
+                                        if (personalized != null) {
+                                            Dislike(
+                                                personalized = personalized,
+                                                onDislike = { clickTime, reasons ->
+                                                    onDislike(item.get(), clickTime, reasons)
+                                                }
+                                            )
+                                        }
                                     }
+                                    SplitSelectionOverlay(
+                                        threadId = item.get { id },
+                                        modifier = Modifier.matchParentSize(),
+                                    )
                                 }
                                 if (showDivider) {
                                     VerticalDivider(

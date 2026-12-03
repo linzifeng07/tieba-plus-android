@@ -124,33 +124,36 @@ private fun UserHeader(
     val context = LocalContext.current
     val user = remember(userProvider) { userProvider() }
     val time = remember(timeProvider) { timeProvider() }
+    val avatarUrl = remember(user) { user.get { StringUtil.getAvatarUrl(portrait) } }
+    val relativeTime = remember(context, time) {
+        DateTimeUtils.getRelativeTimeString(context, time.toString())
+    }
     UserHeader(
         avatar = {
             Avatar(
-                data = user.get { StringUtil.getAvatarUrl(portrait) },
+                data = avatarUrl,
                 size = Sizes.Small,
                 contentDescription = stringResource(id = R.string.user_portrait)
             )
         },
         name = {
-            Text(
-                text = StringUtil.getUsernameAnnotatedString(
-                    context = LocalContext.current,
+            val contentColor = LocalContentColor.current
+            val displayName = remember(context, user, contentColor) {
+                StringUtil.getUsernameAnnotatedString(
+                    context = context,
                     username = user.get { name },
                     nickname = user.get { nameShow },
-                    color = LocalContentColor.current
-                ),
+                    color = contentColor
+                )
+            }
+            Text(
+                text = displayName,
                 color = ExtendedTheme.colors.text
             )
         },
         onClick = onClick,
         desc = {
-            Text(
-                text = DateTimeUtils.getRelativeTimeString(
-                    context,
-                    time.toString()
-                )
-            )
+            Text(text = relativeTime)
         },
         content = content,
         modifier = modifier
@@ -172,34 +175,37 @@ fun UserHeader(
     val nameShow = remember(nameShowProvider) { nameShowProvider() }
     val portrait = remember(portraitProvider) { portraitProvider() }
     val time = remember(timeProvider) { timeProvider?.invoke() }
+    val avatarUrl = remember(portrait) { StringUtil.getAvatarUrl(portrait) }
+    val relativeTime = remember(context, time) {
+        time?.let { DateTimeUtils.getRelativeTimeString(context, it.toString()) }
+    }
     UserHeader(
         avatar = {
             Avatar(
-                data = StringUtil.getAvatarUrl(portrait),
+                data = avatarUrl,
                 size = Sizes.Small,
                 contentDescription = stringResource(id = R.string.user_portrait)
             )
         },
         name = {
-            Text(
-                text = StringUtil.getUsernameAnnotatedString(
-                    context = LocalContext.current,
+            val contentColor = LocalContentColor.current
+            val displayName = remember(context, name, nameShow, contentColor) {
+                StringUtil.getUsernameAnnotatedString(
+                    context = context,
                     username = name,
                     nickname = nameShow,
-                    color = LocalContentColor.current
-                ),
+                    color = contentColor
+                )
+            }
+            Text(
+                text = displayName,
                 color = ExtendedTheme.colors.text
             )
         },
         onClick = onClick,
         desc = (@Composable {
-            Text(
-                text = DateTimeUtils.getRelativeTimeString(
-                    context,
-                    time.toString()
-                )
-            )
-        }).takeIf { time != null },
+            Text(text = relativeTime.orEmpty())
+        }).takeIf { relativeTime != null },
         content = content,
         modifier = modifier
     )
@@ -230,7 +236,7 @@ fun Card(
         header()
         Column(
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(top = 8.dp)
+            modifier = Modifier.padding(top = 10.dp)
         ) {
             content()
         }
@@ -277,29 +283,33 @@ fun ThreadContent(
     maxLines: Int = 5,
     highlightKeywords: ImmutableList<String> = persistentListOf(),
 ) {
-    val content = buildAnnotatedString {
-        if (showTitle) {
-            withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
-                if (isGood) {
-                    withStyle(style = SpanStyle(color = ExtendedTheme.colors.accent)) {
-                        append(stringResource(id = R.string.tip_good))
+    val goodTip = stringResource(id = R.string.tip_good)
+    val accentColor = ExtendedTheme.colors.accent
+    val content = remember(title, abstractText, tabName, showTitle, showAbstract, isGood, goodTip, accentColor) {
+        buildAnnotatedString {
+            if (showTitle) {
+                withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
+                    if (isGood) {
+                        withStyle(style = SpanStyle(color = accentColor)) {
+                            append(goodTip)
+                        }
+                        append(" ")
                     }
-                    append(" ")
-                }
 
-                if (tabName.isNotBlank()) {
-                    append(tabName)
-                    append(" | ")
-                }
+                    if (tabName.isNotBlank()) {
+                        append(tabName)
+                        append(" | ")
+                    }
 
-                append(title)
+                    append(title)
+                }
             }
-        }
-        if (showTitle && showAbstract) {
-            append('\n')
-        }
-        if (showAbstract) {
-            append(abstractText.emoticonString)
+            if (showTitle && showAbstract) {
+                append('\n')
+            }
+            if (showAbstract) {
+                append(abstractText.emoticonString)
+            }
         }
     }
 
@@ -450,7 +460,7 @@ private fun ThreadMedia(
     val hasPhoto = remember(mediaCount) { mediaCount > 0 }
     val isSinglePhoto = remember(mediaCount) { mediaCount == 1 }
 
-    val hideMedia = context.appPreferences.hideMedia
+    val hideMedia = remember(context) { context.appPreferences.hideMedia }
 
     val windowWidthSizeClass = LocalWindowSizeClass.current.widthSizeClass
     val singleMediaFraction = remember(windowWidthSizeClass) {
@@ -548,6 +558,7 @@ private fun ThreadMedia(
                     val showMediaCount = remember(medias) { min(medias.size, 3) }
                     val hasMoreMedia = remember(medias) { medias.size > 3 }
                     val showMedias = remember(medias) { medias.subList(0, showMediaCount) }
+                    val rawMedias = remember(medias) { medias.map { it.get() } }
                     Box {
                         Row(
                             modifier = Modifier
@@ -558,10 +569,10 @@ private fun ThreadMedia(
                         ) {
                             showMedias.fastForEachIndexed { index, media ->
                                 val photoViewData = remember(
-                                    index, medias, forumId, forumName, threadId
+                                    index, rawMedias, forumId, forumName, threadId
                                 ) {
                                     getPhotoViewData(
-                                        medias = medias.map { it.get() },
+                                        medias = rawMedias,
                                         forumId = forumId,
                                         forumName = forumName,
                                         threadId = threadId,

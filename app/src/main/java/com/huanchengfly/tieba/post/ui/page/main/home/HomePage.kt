@@ -3,12 +3,14 @@ package com.huanchengfly.tieba.post.ui.page.main.home
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -59,6 +61,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
@@ -74,6 +77,7 @@ import com.airbnb.lottie.compose.rememberLottieComposition
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
 import com.eygraber.compose.placeholder.material.placeholder
 import com.huanchengfly.tieba.post.R
+import com.huanchengfly.tieba.post.toastShort
 import com.huanchengfly.tieba.post.arch.GlobalEvent
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.onGlobalEvent
@@ -177,12 +181,13 @@ fun SearchBox(
 private fun Header(
     text: String,
     modifier: Modifier = Modifier,
-    invert: Boolean = false
+    invert: Boolean = false,
+    startPadding: androidx.compose.ui.unit.Dp = 16.dp,
 ) {
     Chip(
         text = text,
         modifier = Modifier
-            .padding(start = 16.dp)
+            .padding(start = startPadding)
             .then(modifier),
         invertColor = invert
     )
@@ -294,91 +299,90 @@ private fun ForumItemMenuContent(
 @Composable
 private fun ForumItemContent(
     item: HomeUiState.Forum,
-    showAvatar: Boolean
+    showAvatar: Boolean,
+    isGrid: Boolean = false,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = CenterVertically
-    ) {
-        // 头像在左
-        AnimatedVisibility(visible = showAvatar) {
-            Row {
+    val rowContent: @Composable () -> Unit = {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = if (isGrid) 10.dp else 16.dp,
+                    vertical = if (isGrid) 10.dp else 12.dp
+                ),
+            verticalAlignment = CenterVertically
+        ) {
+            // 头像在左（多列卡片态始终显示头像，对齐 iOS 宽屏 2/3 列网格卡）
+            val shouldShowAvatar = isGrid || showAvatar
+            if (shouldShowAvatar) {
                 Avatar(
                     data = item.avatar,
-                    size = 40.dp,
+                    size = if (isGrid) 38.dp else 40.dp,
                     contentDescription = stringResource(R.string.forum_portrait)
                 )
-                Spacer(modifier = Modifier.width(14.dp))
+                Spacer(modifier = Modifier.width(if (isGrid) 8.dp else 14.dp))
             }
-        }
-        Column(
-            modifier = Modifier
-                .fillMaxHeight()
-                .weight(1f),
-            horizontalAlignment = Alignment.Start,
-            verticalArrangement = Arrangement.Center
-        ) {
-            // 第二列：贴吧名称
-            Text(
-                color = ExtendedTheme.colors.text,
-                text = item.forumName,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
-            )
-            AnimatedVisibility(visible = showAvatar) {
-                Spacer(modifier = Modifier.height(2.dp))
-                // 热度值显示
+            Column(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .weight(1f),
+                horizontalAlignment = Alignment.Start,
+                verticalArrangement = Arrangement.Center
+            ) {
                 Text(
-                    text = stringResource(
-                        R.string.hot_num,
-                        item.hotNum.getShortNumString()
-                    ),
-                    color = ExtendedTheme.colors.onChip,
-                    fontSize = 10.sp
+                    color = ExtendedTheme.colors.text,
+                    text = item.forumName,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
+                if (shouldShowAvatar) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = stringResource(
+                            R.string.hot_num,
+                            item.hotNum.getShortNumString()
+                        ),
+                        color = ExtendedTheme.colors.onChip,
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
-        }
 
-        Spacer(modifier = Modifier.width(8.dp))
-        // 第三列：等级
-        Column(
-            modifier = Modifier
-                .fillMaxHeight(),
-            verticalArrangement = Arrangement.Center
-        ) {
-            // 等级显示
+            Spacer(modifier = Modifier.width(if (isGrid) 6.dp else 8.dp))
+            // 等级与签到徽章
             Box(
                 modifier = Modifier
-                    .width(54.dp)
                     .background(
                         color = ExtendedTheme.colors.chip,
-                        shape = RoundedCornerShape(3.dp)
+                        shape = RoundedCornerShape(if (isGrid) 100 else 3)
                     )
-                    .padding(vertical = 4.dp)
+                    .padding(
+                        horizontal = if (isGrid) 7.dp else 8.dp,
+                        vertical = 4.dp
+                    )
             ) {
                 Row(
                     modifier = Modifier.align(Center),
+                    verticalAlignment = CenterVertically,
                 ) {
                     Text(
                         text = "Lv.${item.levelId}",
                         color = ExtendedTheme.colors.onChip,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.align(CenterVertically)
+                        maxLines = 1,
                     )
                     if (item.isSign) {
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Spacer(modifier = Modifier.width(3.dp))
                         Icon(
                             imageVector = Icons.Rounded.Check,
                             contentDescription = stringResource(id = R.string.tip_signed),
-                            modifier = Modifier
-                                .size(12.dp)
-                                .align(CenterVertically),
+                            modifier = Modifier.size(12.dp),
                             tint = ExtendedTheme.colors.onChip
                         )
                     }
@@ -386,12 +390,27 @@ private fun ForumItemContent(
             }
         }
     }
+
+    if (isGrid) {
+        Surface(
+            color = ExtendedTheme.colors.card,
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(0.5.dp, ExtendedTheme.colors.divider.copy(alpha = 0.35f)),
+            elevation = 0.dp,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            rowContent()
+        }
+    } else {
+        rowContent()
+    }
 }
 
 @Composable
 private fun ForumItem(
     item: HomeUiState.Forum,
     showAvatar: Boolean,
+    isGrid: Boolean,
     onClick: (HomeUiState.Forum) -> Unit,
     onUnfollow: (HomeUiState.Forum) -> Unit,
     onAddTopForum: (HomeUiState.Forum) -> Unit,
@@ -414,11 +433,12 @@ private fun ForumItem(
             )
         },
         menuState = menuState,
+        shape = if (isGrid) RoundedCornerShape(16.dp) else RoundedCornerShape(0.dp),
         onClick = {
             onClick(item)
         }
     ) {
-        ForumItemContent(item = item, showAvatar = showAvatar)
+        ForumItemContent(item = item, showAvatar = showAvatar, isGrid = isGrid)
     }
 }
 
@@ -469,7 +489,7 @@ fun HomePage(
     val showHistoryForum by remember { derivedStateOf { context.appPreferences.homePageShowHistoryForum && historyForums.isNotEmpty() } }
     var listSingle by remember { mutableStateOf(context.appPreferences.listSingle) }
     val isError by remember { derivedStateOf { error != null } }
-    val gridCells by remember { derivedStateOf { getGridCells(context, listSingle) } }
+    val isAccessibilityFont = LocalDensity.current.fontScale >= 1.35f
 
     onGlobalEvent<GlobalEvent.Refresh>(
         filter = { it.key == "home" }
@@ -502,179 +522,246 @@ fun HomePage(
         }
     }
 
-    MyScaffold(
-        backgroundColor = Color.Transparent,
-        topBar = {
-            Toolbar(
-                title = stringResource(id = R.string.title_main),
-                navigationIcon = accountNavIconIfCompact(),
-                actions = {
-                    ActionItem(
-                        icon = ImageVector.vectorResource(id = R.drawable.ic_oksign),
-                        contentDescription = stringResource(id = R.string.title_oksign)
-                    ) {
-                        TiebaUtil.startSign(context)
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val availableWidth = maxWidth
+        // 对齐 iOS v2.2.0-plus.4 宽屏多列算法：大字号强制 1 列，>=660dp 自动 3 列，>=440dp 自动 2 列，窄屏遵循单列设置
+        val autoWideColumns = !isAccessibilityFont && availableWidth >= 440.dp
+        val columns = when {
+            isAccessibilityFont -> 1
+            availableWidth >= 660.dp -> 3
+            availableWidth >= 440.dp -> 2
+            listSingle -> 1
+            else -> 2
+        }
+        val isGrid = columns > 1
+        val gridCells = remember(columns) { GridCells.Fixed(columns) }
+        val headerStartPadding = if (isGrid) 0.dp else 16.dp
+
+        MyScaffold(
+            backgroundColor = Color.Transparent,
+            topBar = {
+                Toolbar(
+                    title = stringResource(id = R.string.title_main),
+                    navigationIcon = accountNavIconIfCompact(),
+                    actions = {
+                        ActionItem(
+                            icon = ImageVector.vectorResource(id = R.drawable.ic_oksign),
+                            contentDescription = stringResource(id = R.string.title_oksign)
+                        ) {
+                            TiebaUtil.startSign(context)
+                        }
+                        if (!autoWideColumns) {
+                            ActionItem(
+                                icon = Icons.Outlined.ViewAgenda,
+                                contentDescription = stringResource(id = R.string.title_switch_list_single)
+                            ) {
+                                context.appPreferences.listSingle = !listSingle
+                                listSingle = !listSingle
+                            }
+                        }
                     }
-                    ActionItem(
-                        icon = Icons.Outlined.ViewAgenda,
-                        contentDescription = stringResource(id = R.string.title_switch_list_single)
-                    ) {
-                        context.appPreferences.listSingle = !listSingle
-                        listSingle = !listSingle
-                    }
-                }
+                )
+            },
+            modifier = Modifier.fillMaxSize(),
+        ) { contentPaddings ->
+            val pullRefreshState = rememberPullRefreshState(
+                refreshing = isLoading,
+                onRefresh = { if (isLoggedIn) viewModel.send(HomeUiIntent.Refresh) }
             )
-        },
-        modifier = Modifier.fillMaxSize(),
-    ) { contentPaddings ->
-        val pullRefreshState = rememberPullRefreshState(
-            refreshing = isLoading,
-            onRefresh = { if (isLoggedIn) viewModel.send(HomeUiIntent.Refresh) }
-        )
-        Box(
-            modifier = Modifier
-                .pullRefresh(pullRefreshState)
-                .padding(contentPaddings)
-        ) {
-            Column {
-                SearchBox(modifier = Modifier.padding(bottom = 4.dp)) {
-                    navigator.navigate(SearchPageDestination)
-                }
-                StateScreen(
-                    isEmpty = showEmptyState,
-                    isError = isError,
-                    isLoading = isLoading,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .weight(1f),
-                    onReload = {
-                        if (isLoggedIn) viewModel.send(HomeUiIntent.Refresh)
-                    },
-                    emptyScreen = {
-                        EmptyScreen(
-                            loggedIn = isLoggedIn,
-                            canOpenExplore = canOpenExplore,
-                            onOpenExplore = onOpenExplore
-                        )
-                    },
-                    loadingScreen = {
-                        HomePageSkeletonScreen(listSingle = listSingle, gridCells = gridCells)
-                    },
-                    errorScreen = {
-                        error?.let { ErrorScreen(error = it) }
+            Box(
+                modifier = Modifier
+                    .pullRefresh(pullRefreshState)
+                    .padding(contentPaddings)
+            ) {
+                Column {
+                    SearchBox(modifier = Modifier.padding(bottom = 4.dp)) {
+                        navigator.navigate(SearchPageDestination)
                     }
-                ) {
-                    MyLazyVerticalGrid(
-                        columns = gridCells,
-                        contentPadding = PaddingValues(bottom = 12.dp),
-                        modifier = Modifier.fillMaxSize(),
+                    StateScreen(
+                        isEmpty = showEmptyState,
+                        isError = isError,
+                        isLoading = isLoading,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .weight(1f),
+                        onReload = {
+                            if (isLoggedIn) viewModel.send(HomeUiIntent.Refresh)
+                        },
+                        emptyScreen = {
+                            EmptyScreen(
+                                loggedIn = isLoggedIn,
+                                canOpenExplore = canOpenExplore,
+                                onOpenExplore = onOpenExplore
+                            )
+                        },
+                        loadingScreen = {
+                            HomePageSkeletonScreen(listSingle = !isGrid, gridCells = gridCells)
+                        },
+                        errorScreen = {
+                            error?.let { ErrorScreen(error = it) }
+                        }
                     ) {
-                        if (showHistoryForum) {
-                            item(key = "HistoryForums", span = { GridItemSpan(maxLineSpan) }) {
-                                val rotate by animateFloatAsState(
-                                    targetValue = if (expandHistoryForum) 90f else 0f,
-                                    label = "rotate"
-                                )
-                                Column {
-                                    Row(
-                                        verticalAlignment = CenterVertically,
-                                        modifier = Modifier
-                                            .clickable(
-                                                interactionSource = remember { MutableInteractionSource() },
-                                                indication = null
-                                            ) {
-                                                viewModel.send(
-                                                    HomeUiIntent.ToggleHistory(
-                                                        expandHistoryForum
-                                                    )
-                                                )
-                                            }
-                                            .padding(vertical = 8.dp)
-                                            .padding(end = 16.dp)
-                                    ) {
-                                        Header(
-                                            text = stringResource(id = R.string.title_history_forum),
-                                            invert = false
-                                        )
-
-                                        Spacer(modifier = Modifier.weight(1f))
-
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                            contentDescription = stringResource(id = R.string.desc_show),
+                        MyLazyVerticalGrid(
+                            columns = gridCells,
+                            contentPadding = if (isGrid) {
+                                PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)
+                            } else {
+                                PaddingValues(bottom = 12.dp)
+                            },
+                            horizontalArrangement = if (isGrid) Arrangement.spacedBy(10.dp) else Arrangement.Start,
+                            verticalArrangement = if (isGrid) Arrangement.spacedBy(10.dp) else Arrangement.Top,
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            if (showHistoryForum) {
+                                item(key = "HistoryForums", span = { GridItemSpan(maxLineSpan) }) {
+                                    val rotate by animateFloatAsState(
+                                        targetValue = if (expandHistoryForum) 90f else 0f,
+                                        label = "rotate"
+                                    )
+                                    Column {
+                                        Row(
+                                            verticalAlignment = CenterVertically,
                                             modifier = Modifier
-                                                .size(24.dp)
-                                                .rotate(rotate)
-                                        )
-                                    }
-                                    AnimatedVisibility(visible = expandHistoryForum) {
-                                        LazyRow(
-                                            contentPadding = PaddingValues(bottom = 8.dp),
-                                        ) {
-                                            item(key = "Spacer1") {
-                                                Spacer(modifier = Modifier.width(12.dp))
-                                            }
-                                            items(
-                                                historyForums,
-                                                key = { it.data }
-                                            ) {
-                                                Row(
-                                                    modifier = Modifier
-                                                        .padding(horizontal = 4.dp)
-                                                        .height(IntrinsicSize.Min)
-                                                        .clip(RoundedCornerShape(100))
-                                                        .background(color = ExtendedTheme.colors.chip)
-                                                        .debounceClickable(onClick = {
-                                                            navigator.navigate(
-                                                                ForumPageDestination(
-                                                                    it.data
-                                                                )
-                                                            )
-                                                        })
-                                                        .padding(4.dp),
-                                                    verticalAlignment = CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                                .clickable(
+                                                    interactionSource = remember { MutableInteractionSource() },
+                                                    indication = null
                                                 ) {
-                                                    Avatar(
-                                                        data = it.avatar,
-                                                        contentDescription = null,
-                                                        size = 24.dp,
-                                                        shape = CircleShape
-                                                    )
-                                                    Text(
-                                                        text = it.title,
-                                                        fontSize = 12.sp,
-                                                        fontWeight = FontWeight.Bold,
-                                                        modifier = Modifier.padding(end = 4.dp)
+                                                    viewModel.send(
+                                                        HomeUiIntent.ToggleHistory(
+                                                            expandHistoryForum
+                                                        )
                                                     )
                                                 }
-                                            }
-                                            item(key = "Spacer2") {
-                                                Spacer(modifier = Modifier.width(12.dp))
+                                                .padding(vertical = 8.dp)
+                                                .padding(end = if (isGrid) 0.dp else 16.dp)
+                                        ) {
+                                            Header(
+                                                text = stringResource(id = R.string.title_history_forum),
+                                                invert = false,
+                                                startPadding = headerStartPadding,
+                                            )
+
+                                            Spacer(modifier = Modifier.weight(1f))
+
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                                contentDescription = stringResource(id = R.string.desc_show),
+                                                modifier = Modifier
+                                                    .size(24.dp)
+                                                    .rotate(rotate)
+                                            )
+                                        }
+                                        AnimatedVisibility(visible = expandHistoryForum) {
+                                            LazyRow(
+                                                contentPadding = PaddingValues(bottom = 8.dp),
+                                            ) {
+                                                if (!isGrid) {
+                                                    item(key = "Spacer1") {
+                                                        Spacer(modifier = Modifier.width(12.dp))
+                                                    }
+                                                }
+                                                items(
+                                                    historyForums,
+                                                    key = { it.data }
+                                                ) {
+                                                    Row(
+                                                        modifier = Modifier
+                                                            .padding(horizontal = 4.dp)
+                                                            .height(IntrinsicSize.Min)
+                                                            .clip(RoundedCornerShape(100))
+                                                            .background(color = ExtendedTheme.colors.chip)
+                                                            .debounceClickable(onClick = {
+                                                                navigator.navigate(
+                                                                    ForumPageDestination(
+                                                                        it.data
+                                                                    )
+                                                                )
+                                                            })
+                                                            .padding(4.dp),
+                                                        verticalAlignment = CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                                    ) {
+                                                        Avatar(
+                                                            data = it.avatar,
+                                                            contentDescription = null,
+                                                            size = 24.dp,
+                                                            shape = CircleShape
+                                                        )
+                                                        Text(
+                                                            text = it.title,
+                                                            fontSize = 12.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                            modifier = Modifier.padding(end = 4.dp)
+                                                        )
+                                                    }
+                                                }
+                                                if (!isGrid) {
+                                                    item(key = "Spacer2") {
+                                                        Spacer(modifier = Modifier.width(12.dp))
+                                                    }
+                                                }
                                             }
                                         }
                                     }
                                 }
                             }
-                        }
-                        if (hasTopForum) {
-                            item(key = "TopForumHeader", span = { GridItemSpan(maxLineSpan) }) {
-                                Column(
-                                    modifier = Modifier.padding(vertical = 8.dp)
-                                ) {
-                                    Header(
-                                        text = stringResource(id = R.string.title_top_forum),
-                                        invert = true
+                            if (hasTopForum) {
+                                item(key = "TopForumHeader", span = { GridItemSpan(maxLineSpan) }) {
+                                    Column(
+                                        modifier = Modifier.padding(vertical = 8.dp)
+                                    ) {
+                                        Header(
+                                            text = stringResource(id = R.string.title_top_forum),
+                                            invert = true,
+                                            startPadding = headerStartPadding,
+                                        )
+                                    }
+                                }
+                                items(
+                                    items = topForums,
+                                    key = { "Top${it.forumId}" }
+                                ) { item ->
+                                    ForumItem(
+                                        item = item,
+                                        showAvatar = listSingle,
+                                        isGrid = isGrid,
+                                        onClick = {
+                                            navigator.navigate(ForumPageDestination(it.forumName))
+                                        },
+                                        onUnfollow = {
+                                            unfollowForum = it
+                                            confirmUnfollowDialog.show()
+                                        },
+                                        onAddTopForum = {
+                                            viewModel.send(HomeUiIntent.TopForums.Add(it))
+                                        },
+                                        onDeleteTopForum = {
+                                            viewModel.send(HomeUiIntent.TopForums.Delete(it.forumId))
+                                        },
+                                        isTopForum = true
                                     )
                                 }
                             }
+                            if (showHistoryForum || hasTopForum) {
+                                item(key = "ForumHeader", span = { GridItemSpan(maxLineSpan) }) {
+                                    Column(
+                                        modifier = Modifier.padding(vertical = 8.dp)
+                                    ) {
+                                        Header(
+                                            text = stringResource(id = R.string.forum_list_title),
+                                            startPadding = headerStartPadding,
+                                        )
+                                    }
+                                }
+                            }
                             items(
-                                items = topForums,
-                                key = { "Top${it.forumId}" }
+                                items = forums,
+                                key = { it.forumId }
                             ) { item ->
                                 ForumItem(
-                                    item,
-                                    listSingle,
+                                    item = item,
+                                    showAvatar = listSingle,
+                                    isGrid = isGrid,
                                     onClick = {
                                         navigator.navigate(ForumPageDestination(it.forumName))
                                     },
@@ -687,53 +774,21 @@ fun HomePage(
                                     },
                                     onDeleteTopForum = {
                                         viewModel.send(HomeUiIntent.TopForums.Delete(it.forumId))
-                                    },
-                                    isTopForum = true
+                                    }
                                 )
                             }
                         }
-                        if (showHistoryForum || hasTopForum) {
-                            item(key = "ForumHeader", span = { GridItemSpan(maxLineSpan) }) {
-                                Column(
-                                    modifier = Modifier.padding(vertical = 8.dp)
-                                ) {
-                                    Header(text = stringResource(id = R.string.forum_list_title))
-                                }
-                            }
-                        }
-                        items(
-                            items = forums,
-                            key = { it.forumId }
-                        ) { item ->
-                            ForumItem(
-                                item,
-                                listSingle,
-                                onClick = {
-                                    navigator.navigate(ForumPageDestination(it.forumName))
-                                },
-                                onUnfollow = {
-                                    unfollowForum = it
-                                    confirmUnfollowDialog.show()
-                                },
-                                onAddTopForum = {
-                                    viewModel.send(HomeUiIntent.TopForums.Add(it))
-                                },
-                                onDeleteTopForum = {
-                                    viewModel.send(HomeUiIntent.TopForums.Delete(it.forumId))
-                                }
-                            )
-                        }
                     }
                 }
-            }
 
-            PullRefreshIndicator(
-                refreshing = isLoading,
-                state = pullRefreshState,
-                modifier = Modifier.align(Alignment.TopCenter),
-                backgroundColor = ExtendedTheme.colors.pullRefreshIndicator,
-                contentColor = ExtendedTheme.colors.primary,
-            )
+                PullRefreshIndicator(
+                    refreshing = isLoading,
+                    state = pullRefreshState,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                    backgroundColor = ExtendedTheme.colors.pullRefreshIndicator,
+                    contentColor = ExtendedTheme.colors.primary,
+                )
+            }
         }
     }
 }

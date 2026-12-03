@@ -33,12 +33,14 @@ class WindowSizeClass private constructor(
          * @param size of the window
          * @return [WindowSizeClass] corresponding to the given width and height
          */
-        @TestOnly
-        fun calculateFromSize(size: DpSize): WindowSizeClass {
-            val windowWidthSizeClass = WindowWidthSizeClass.fromWidth(size.width)
-            val windowHeightSizeClass = WindowHeightSizeClass.fromHeight(size.height)
+        fun fromSize(size: DpSize): WindowSizeClass {
+            val windowWidthSizeClass = WindowWidthSizeClass.fromWidth(size.width.coerceAtLeast(0.dp))
+            val windowHeightSizeClass = WindowHeightSizeClass.fromHeight(size.height.coerceAtLeast(0.dp))
             return WindowSizeClass(windowWidthSizeClass, windowHeightSizeClass)
         }
+
+        @TestOnly
+        fun calculateFromSize(size: DpSize): WindowSizeClass = fromSize(size)
     }
 
     override fun equals(other: Any?): Boolean {

@@ -62,7 +62,10 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.FeedCard
 import com.huanchengfly.tieba.post.ui.widgets.compose.LazyLoad
 import com.huanchengfly.tieba.post.ui.widgets.compose.LoadMoreLayout
 import com.huanchengfly.tieba.post.ui.widgets.compose.LocalSnackbarHostState
+import com.huanchengfly.tieba.post.ui.widgets.compose.LocalSplitThreadOpener
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyLazyColumn
+import com.huanchengfly.tieba.post.ui.widgets.compose.SplitSelectionOverlay
+import com.huanchengfly.tieba.post.ui.widgets.compose.SplitThreadTarget
 import com.huanchengfly.tieba.post.ui.widgets.compose.VerticalDivider
 import com.huanchengfly.tieba.post.ui.widgets.compose.debounceClickable
 import kotlinx.collections.immutable.ImmutableList
@@ -176,7 +179,8 @@ private fun ThreadList(
 ) {
     val windowSizeClass = LocalWindowSizeClass.current
     val itemFraction = when (windowSizeClass.widthSizeClass) {
-        WindowWidthSizeClass.Expanded -> 0.5f
+        WindowWidthSizeClass.Expanded -> 0.75f
+        WindowWidthSizeClass.Medium -> 0.87f
         else -> 1f
     }
     MyLazyColumn(
@@ -240,14 +244,20 @@ private fun ThreadList(
                             }
                             VerticalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                         }
-                        FeedCard(
-                            item = holder,
-                            onClick = onItemClicked,
-                            onClickReply = onItemReplyClicked,
-                            onAgree = onAgree,
-                            onClickOriginThread = onOriginThreadClicked,
-                            onClickUser = onUserClicked
-                        )
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            FeedCard(
+                                item = holder,
+                                onClick = onItemClicked,
+                                onClickReply = onItemReplyClicked,
+                                onAgree = onAgree,
+                                onClickOriginThread = onOriginThreadClicked,
+                                onClickUser = onUserClicked
+                            )
+                            SplitSelectionOverlay(
+                                threadId = item.threadId,
+                                modifier = Modifier.matchParentSize(),
+                            )
+                        }
                     }
                 }
             }
@@ -266,6 +276,7 @@ fun ForumThreadListPage(
 ) {
     val context = LocalContext.current
     val navigator = LocalNavigator.current
+    val splitOpener = LocalSplitThreadOpener.current
     val snackbarHostState = LocalSnackbarHostState.current
 
     LazyLoad(loaded = viewModel.initialized) {
@@ -388,22 +399,39 @@ fun ForumThreadListPage(
                     state = lazyListState,
                     items = threadList,
                     onItemClicked = {
-                        navigator.navigate(
-                            ThreadPageDestination(
-                                it.threadId,
-                                forumId = it.forumId,
-                                threadInfo = it
-                            )
+                        val target = SplitThreadTarget(
+                            threadId = it.threadId,
+                            forumId = it.forumId.takeIf { fid -> fid > 0L } ?: forumId,
+                            threadInfo = it,
+                            forumName = forumName,
                         )
+                        if (splitOpener?.invoke(target) != true) {
+                            navigator.navigate(
+                                ThreadPageDestination(
+                                    it.threadId,
+                                    forumId = it.forumId,
+                                    threadInfo = it
+                                )
+                            )
+                        }
                     },
                     onItemReplyClicked = {
-                        navigator.navigate(
-                            ThreadPageDestination(
-                                it.threadId,
-                                forumId = it.forumId,
-                                scrollToReply = true
-                            )
+                        val target = SplitThreadTarget(
+                            threadId = it.threadId,
+                            forumId = it.forumId.takeIf { fid -> fid > 0L } ?: forumId,
+                            threadInfo = it,
+                            scrollToReply = true,
+                            forumName = forumName,
                         )
+                        if (splitOpener?.invoke(target) != true) {
+                            navigator.navigate(
+                                ThreadPageDestination(
+                                    it.threadId,
+                                    forumId = it.forumId,
+                                    scrollToReply = true
+                                )
+                            )
+                        }
                     },
                     onAgree = {
                         viewModel.send(
@@ -419,12 +447,20 @@ fun ForumThreadListPage(
                         navigator.navigate(ForumRuleDetailPageDestination(forumId))
                     },
                     onOriginThreadClicked = {
-                        navigator.navigate(
-                            ThreadPageDestination(
-                                threadId = it.tid.toLong(),
-                                forumId = it.fid,
-                            )
+                        val tid = it.tid.toLongOrNull() ?: return@ThreadList
+                        val target = SplitThreadTarget(
+                            threadId = tid,
+                            forumId = it.fid.takeIf { fid -> fid > 0L },
+                            forumName = it.fname.ifBlank { null },
                         )
+                        if (splitOpener?.invoke(target) != true) {
+                            navigator.navigate(
+                                ThreadPageDestination(
+                                    threadId = tid,
+                                    forumId = it.fid,
+                                )
+                            )
+                        }
                     }
                 ) { navigator.navigate(UserProfilePageDestination(it.id)) }
             }

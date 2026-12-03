@@ -2,9 +2,11 @@ package com.huanchengfly.tieba.post.ui.page.settings.custom
 
 import android.os.Build
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
@@ -24,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -43,6 +46,7 @@ import com.huanchengfly.tieba.post.ui.common.prefs.PrefsScreen
 import com.huanchengfly.tieba.post.ui.common.prefs.widgets.ListPref
 import com.huanchengfly.tieba.post.ui.common.prefs.widgets.SwitchPref
 import com.huanchengfly.tieba.post.ui.common.prefs.widgets.TextPref
+import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.page.settings.LeadingIcon
 import com.huanchengfly.tieba.post.ui.widgets.compose.AvatarIcon
 import com.huanchengfly.tieba.post.ui.widgets.compose.BackNavigationIcon
@@ -142,9 +146,9 @@ fun CustomSettingsPage(
                         }
                     },
                     entries = mapOf(
-                        LauncherIcons.NEW_ICON to "新图标",
-                        LauncherIcons.NEW_ICON_INVERT to "新图标（反色）",
-                        LauncherIcons.OLD_ICON to "旧图标",
+                        LauncherIcons.NEW_ICON to "默认图标（浅色）",
+                        LauncherIcons.NEW_ICON_INVERT to "深色图标",
+                        LauncherIcons.OLD_ICON to "经典旧图标",
                     ),
                     icons = mapOf(
                         LauncherIcons.NEW_ICON to {
@@ -154,8 +158,15 @@ fun CustomSettingsPage(
                                         R.drawable.ic_launcher_new_round
                                     )
                                 ),
-                                contentDescription = "新图标",
-                                modifier = Modifier.size(Sizes.Medium)
+                                contentDescription = "默认图标（浅色）",
+                                modifier = Modifier
+                                    .size(Sizes.Medium)
+                                    .clip(CircleShape)
+                                    .border(
+                                        width = 0.5.dp,
+                                        color = ExtendedTheme.colors.divider.copy(alpha = 0.45f),
+                                        shape = CircleShape,
+                                    )
                             )
                         },
                         LauncherIcons.NEW_ICON_INVERT to {
@@ -165,8 +176,15 @@ fun CustomSettingsPage(
                                         R.drawable.ic_launcher_new_invert_round
                                     )
                                 ),
-                                contentDescription = "新图标（反色）",
-                                modifier = Modifier.size(Sizes.Medium)
+                                contentDescription = "深色图标",
+                                modifier = Modifier
+                                    .size(Sizes.Medium)
+                                    .clip(CircleShape)
+                                    .border(
+                                        width = 0.5.dp,
+                                        color = ExtendedTheme.colors.divider.copy(alpha = 0.45f),
+                                        shape = CircleShape,
+                                    )
                             )
                         },
                         LauncherIcons.OLD_ICON to {
@@ -176,7 +194,7 @@ fun CustomSettingsPage(
                                         R.drawable.ic_launcher_round
                                     )
                                 ),
-                                contentDescription = "旧图标",
+                                contentDescription = "经典旧图标",
                                 modifier = Modifier.size(Sizes.Medium)
                             )
                         },

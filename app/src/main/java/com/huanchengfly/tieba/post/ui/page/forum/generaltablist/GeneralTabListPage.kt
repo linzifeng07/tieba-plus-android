@@ -59,7 +59,10 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.debounceClickable
 import com.huanchengfly.tieba.post.ui.widgets.compose.LazyLoad
 import com.huanchengfly.tieba.post.ui.widgets.compose.LoadMoreLayout
 import com.huanchengfly.tieba.post.ui.widgets.compose.LocalSnackbarHostState
+import com.huanchengfly.tieba.post.ui.widgets.compose.LocalSplitThreadOpener
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyLazyColumn
+import com.huanchengfly.tieba.post.ui.widgets.compose.SplitSelectionOverlay
+import com.huanchengfly.tieba.post.ui.widgets.compose.SplitThreadTarget
 import com.huanchengfly.tieba.post.ui.widgets.compose.VerticalDivider
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -209,26 +212,44 @@ fun GeneralTabListPage(
                 isEmpty = threadList.isEmpty(),
                 modifier = Modifier.weight(1f)
             ) {
+                val splitOpener = LocalSplitThreadOpener.current
                 ThreadList(
                     state = lazyListState,
                     items = threadList,
                     onItemClicked = {
-                        navigator.navigate(
-                            ThreadPageDestination(
-                                it.threadId,
-                                forumId = it.forumId,
-                                threadInfo = it
-                            )
+                        val target = SplitThreadTarget(
+                            threadId = it.threadId,
+                            forumId = it.forumId.takeIf { fid -> fid > 0L } ?: forumId,
+                            threadInfo = it,
+                            forumName = forumName,
                         )
+                        if (splitOpener?.invoke(target) != true) {
+                            navigator.navigate(
+                                ThreadPageDestination(
+                                    it.threadId,
+                                    forumId = it.forumId,
+                                    threadInfo = it
+                                )
+                            )
+                        }
                     },
                     onItemReplyClicked = {
-                        navigator.navigate(
-                            ThreadPageDestination(
-                                it.threadId,
-                                forumId = it.forumId,
-                                scrollToReply = true
-                            )
+                        val target = SplitThreadTarget(
+                            threadId = it.threadId,
+                            forumId = it.forumId.takeIf { fid -> fid > 0L } ?: forumId,
+                            threadInfo = it,
+                            scrollToReply = true,
+                            forumName = forumName,
                         )
+                        if (splitOpener?.invoke(target) != true) {
+                            navigator.navigate(
+                                ThreadPageDestination(
+                                    it.threadId,
+                                    forumId = it.forumId,
+                                    scrollToReply = true
+                                )
+                            )
+                        }
                     },
                     onAgree = { threadInfo ->
                         viewModel.send(
@@ -298,7 +319,8 @@ private fun ThreadList(
 ) {
     val windowSizeClass = LocalWindowSizeClass.current
     val itemFraction = when (windowSizeClass.widthSizeClass) {
-        WindowWidthSizeClass.Expanded -> 0.5f
+        WindowWidthSizeClass.Expanded -> 0.75f
+        WindowWidthSizeClass.Medium -> 0.87f
         else -> 1f
     }
     MyLazyColumn(
@@ -349,13 +371,19 @@ private fun ThreadList(
                             }
                             VerticalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                         }
-                        FeedCard(
-                            item = holder,
-                            onClick = onItemClicked,
-                            onClickReply = onItemReplyClicked,
-                            onAgree = onAgree,
-                            onClickUser = onUserClicked,
-                        )
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            FeedCard(
+                                item = holder,
+                                onClick = onItemClicked,
+                                onClickReply = onItemReplyClicked,
+                                onAgree = onAgree,
+                                onClickUser = onUserClicked,
+                            )
+                            SplitSelectionOverlay(
+                                threadId = item.threadId,
+                                modifier = Modifier.matchParentSize(),
+                            )
+                        }
                     }
                 }
             }

@@ -325,7 +325,7 @@ fun NavigationRail(
                                     atEnd = index == currentPosition
                                 ),
                                 contentDescription = navigationItem.title(index == currentPosition),
-                                modifier = Modifier.size(16.dp),
+                                modifier = Modifier.size(22.dp),
                             )
                             if (navigationItem.badge) {
                                 NavigationUnreadBadge(

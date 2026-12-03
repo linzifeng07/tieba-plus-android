@@ -110,6 +110,7 @@ import com.huanchengfly.tieba.post.api.models.protos.User
 import com.huanchengfly.tieba.post.api.models.protos.bawuType
 import com.huanchengfly.tieba.post.api.models.protos.plainText
 import com.huanchengfly.tieba.post.api.retrofit.exception.getErrorMessage
+import com.huanchengfly.tieba.post.arch.CommonUiEvent
 import com.huanchengfly.tieba.post.arch.GlobalEvent
 import com.huanchengfly.tieba.post.arch.ImmutableHolder
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
@@ -160,6 +161,7 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.MyScaffold
 import com.huanchengfly.tieba.post.ui.widgets.compose.OriginThreadCard
 import com.huanchengfly.tieba.post.ui.widgets.compose.PromptDialog
 import com.huanchengfly.tieba.post.ui.widgets.compose.Sizes
+import com.huanchengfly.tieba.post.ui.widgets.compose.SplitThreadTopBar
 import com.huanchengfly.tieba.post.ui.widgets.compose.TextWithMinWidth
 import com.huanchengfly.tieba.post.ui.widgets.compose.TipScreen
 import com.huanchengfly.tieba.post.ui.widgets.compose.TitleCentredToolbar
@@ -501,6 +503,45 @@ fun ThreadPage(
     scrollToReply: Boolean = false,
     viewModel: ThreadViewModel = pageViewModel(),
 ) {
+    ThreadPageContent(
+        threadId = threadId,
+        navigator = navigator,
+        forumId = forumId,
+        postId = postId,
+        seeLz = seeLz,
+        sortType = sortType,
+        from = from,
+        extra = extra,
+        threadInfo = threadInfo,
+        scrollToReply = scrollToReply,
+        viewModel = viewModel,
+    )
+}
+
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterialApi::class)
+@Composable
+fun ThreadPageContent(
+    threadId: Long,
+    navigator: DestinationsNavigator,
+    forumId: Long? = null,
+    postId: Long = 0,
+    seeLz: Boolean = false,
+    sortType: Int = 0,
+    from: String = "",
+    extra: ThreadPageExtra? = null,
+    threadInfo: ThreadInfo? = null,
+    scrollToReply: Boolean = false,
+    embeddedInSplit: Boolean = false,
+    showForumChipInSplit: Boolean = true,
+    initialForumNameInSplit: String? = null,
+    isSplitExpanded: Boolean = false,
+    canShowSplit: Boolean = false,
+    scrollToTopTrigger: Int = 0,
+    onToggleSplitExpanded: (() -> Unit)? = null,
+    onCloseSplit: ((refreshParent: Boolean) -> Unit)? = null,
+    onForumInfoResolved: ((forumName: String, forumId: Long) -> Unit)? = null,
+    viewModel: ThreadViewModel = pageViewModel(),
+) {
     LazyLoad(loaded = viewModel.initialized) {
         viewModel.send(
             ThreadUiIntent.Init(
@@ -659,12 +700,15 @@ fun ThreadPage(
     )
     val lastVisibilityPost by remember {
         derivedStateOf {
-            data.firstOrNull { (post) ->
-                val lastPostKey = lazyListState.layoutInfo.visibleItemsInfo.lastOrNull { info ->
-                    info.key is String && (info.key as String).startsWith("Post_")
-                }?.key as String?
-                lastPostKey?.endsWith(post.get { id }.toString()) == true
-            }?.post ?: firstPost
+            val lastPostId = lazyListState.layoutInfo.visibleItemsInfo.lastOrNull { info ->
+                val keyStr = info.key as? String
+                keyStr != null && keyStr.startsWith("Post_")
+            }?.key?.let { (it as String).removePrefix("Post_").toLongOrNull() }
+            if (lastPostId != null) {
+                data.firstOrNull { (post) -> post.get { id } == lastPostId }?.post ?: firstPost
+            } else {
+                firstPost
+            }
         }
     }
     val lastVisibilityPostId by remember {
@@ -683,9 +727,29 @@ fun ThreadPage(
         }
     }
 
+    LaunchedEffect(scrollToTopTrigger) {
+        if (embeddedInSplit && scrollToTopTrigger > 0) {
+            lazyListState.animateScrollToItem(0)
+        }
+    }
+
+    LaunchedEffect(curForumName, curForumId) {
+        if (embeddedInSplit && !curForumName.isNullOrBlank()) {
+            onForumInfoResolved?.invoke(curForumName, curForumId ?: 0L)
+        }
+    }
+
+    viewModel.onEvent<CommonUiEvent.NavigateUp> {
+        if (embeddedInSplit) {
+            onCloseSplit?.invoke(true)
+        } else {
+            navigator.navigateUp()
+        }
+    }
+
     MyBackHandler(
         enabled = bottomSheetState.isVisible,
-        currentScreen = ThreadPageDestination
+        currentScreen = if (embeddedInSplit) null else ThreadPageDestination
     ) {
         closeBottomSheet()
     }
@@ -746,7 +810,11 @@ fun ThreadPage(
         onConfirm = {
             collectPromptHandled = true
             coroutineScope.launch {
-                navigator.navigateUp()
+                if (embeddedInSplit) {
+                    onCloseSplit?.invoke(false)
+                } else {
+                    navigator.navigateUp()
+                }
                 if (lastVisibilityPostId != 0L) {
                     TiebaApi.getInstance()
                         .addStoreFlow(threadId, lastVisibilityPostId)
@@ -764,19 +832,27 @@ fun ThreadPage(
         },
         onCancel = {
             collectPromptHandled = true
-            navigator.navigateUp()
+            if (embeddedInSplit) {
+                onCloseSplit?.invoke(false)
+            } else {
+                navigator.navigateUp()
+            }
         },
         onDismiss = {
             if (!collectPromptHandled) {
                 collectPromptHandled = true
-                navigator.navigateUp()
+                if (embeddedInSplit) {
+                    onCloseSplit?.invoke(false)
+                } else {
+                    navigator.navigateUp()
+                }
             }
         }
     ) {
         Text(text = stringResource(R.string.message_update_collect_mark, readFloorBeforeBack))
     }
     MyBackHandler(
-        enabled = isCollected && !bottomSheetState.isVisible && !updateCollectMarkDialogState.show,
+        enabled = !embeddedInSplit && isCollected && !bottomSheetState.isVisible && !updateCollectMarkDialogState.show,
         currentScreen = ThreadPageDestination
     ) {
         readFloorBeforeBack = lastVisibilityPost?.get { floor } ?: 0
@@ -1278,46 +1354,72 @@ fun ThreadPage(
     }
 
     ProvideNavigator(navigator = navigator) {
-        StateScreen(
-            modifier = Modifier.fillMaxSize(),
-            isEmpty = isEmpty,
-            isError = isError,
-            isLoading = isRefreshing,
-            errorScreen = {
-                error?.let {
-                    val (e) = it
-                    ErrorScreen(error = e)
-                }
-            },
-            onReload = {
-                viewModel.send(
-                    ThreadUiIntent.Load(
-                        threadId,
-                        page = 0,
-                        postId = postId,
-                        forumId = forumId,
-                        seeLz = seeLz,
-                        sortType = sortType
-                    )
+        val resolvedSplitForumName = remember(curForumName, initialForumNameInSplit, threadInfo) {
+            curForumName?.takeIf { it.isNotBlank() }
+                ?: initialForumNameInSplit?.takeIf { it.isNotBlank() }
+                ?: threadInfo?.forumName?.takeIf { it.isNotBlank() }
+        }
+        Column(modifier = Modifier.fillMaxSize()) {
+            if (embeddedInSplit) {
+                SplitThreadTopBar(
+                    forumName = resolvedSplitForumName,
+                    forumAvatar = forum?.get { avatar },
+                    showForumChip = showForumChipInSplit,
+                    canShowSplit = canShowSplit,
+                    isExpanded = isSplitExpanded,
+                    onForumClick = {
+                        if (!resolvedSplitForumName.isNullOrBlank()) {
+                            navigator.navigate(ForumPageDestination(resolvedSplitForumName))
+                        }
+                    },
+                    onToggleExpanded = { onToggleSplitExpanded?.invoke() },
+                    onClose = { onCloseSplit?.invoke(false) },
                 )
             }
-        ) {
-            MyScaffold(
-                scaffoldState = scaffoldState,
-                topBar = {
-                    TopBar(
-                        forum = forum,
-                        onBack = { navigator.navigateUp() },
-                        onForumClick = {
-                            val forumName = forum?.get { name }
-                            if (forumName != null) navigator.navigate(
-                                ForumPageDestination(
-                                    forumName
-                                )
+            StateScreen(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                isEmpty = isEmpty,
+                isError = isError,
+                isLoading = isRefreshing,
+                errorScreen = {
+                    error?.let {
+                        val (e) = it
+                        ErrorScreen(error = e)
+                    }
+                },
+                onReload = {
+                    viewModel.send(
+                        ThreadUiIntent.Load(
+                            threadId,
+                            page = 0,
+                            postId = postId,
+                            forumId = forumId,
+                            seeLz = seeLz,
+                            sortType = sortType
+                        )
+                    )
+                }
+            ) {
+                MyScaffold(
+                    scaffoldState = scaffoldState,
+                    topBar = {
+                        if (!embeddedInSplit) {
+                            TopBar(
+                                forum = forum,
+                                onBack = { navigator.navigateUp() },
+                                onForumClick = {
+                                    val forumName = forum?.get { name }
+                                    if (forumName != null) navigator.navigate(
+                                        ForumPageDestination(
+                                            forumName
+                                        )
+                                    )
+                                }
                             )
                         }
-                    )
-                },
+                    },
                 bottomBar = {
                     BottomBar(
                         user = user,
@@ -1867,6 +1969,7 @@ fun ThreadPage(
                     }
                 }
             }
+        }
         }
     }
 }

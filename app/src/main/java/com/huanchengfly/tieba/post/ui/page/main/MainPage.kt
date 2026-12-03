@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -227,7 +228,8 @@ fun MainPage(
             ).toImmutableList()
         }
     }
-    val navigationType by remember {
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val navigationType by remember(screenWidthDp) {
         derivedStateOf {
             when (windowWidthSizeClass) {
                 WindowWidthSizeClass.Compact -> {
@@ -239,7 +241,7 @@ fun MainPage(
                 }
 
                 WindowWidthSizeClass.Expanded -> {
-                    if (foldingDevicePosture is DevicePosture.BookPosture) {
+                    if (foldingDevicePosture is DevicePosture.BookPosture || screenWidthDp < 1100) {
                         MainNavigationType.NAVIGATION_RAIL
                     } else {
                         MainNavigationType.PERMANENT_NAVIGATION_DRAWER

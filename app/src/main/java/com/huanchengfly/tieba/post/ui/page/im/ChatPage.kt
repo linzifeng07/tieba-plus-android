@@ -41,6 +41,7 @@ import androidx.compose.material.TextFieldDefaults
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.outlined.EmojiEmotions
+import androidx.compose.material.icons.outlined.GppMaybe
 import androidx.compose.material.icons.outlined.InsertPhoto
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Person
@@ -81,9 +82,11 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.ActionItem
 import com.huanchengfly.tieba.post.ui.widgets.compose.Avatar
 import com.huanchengfly.tieba.post.ui.widgets.compose.BackNavigationIcon
 import com.huanchengfly.tieba.post.ui.widgets.compose.EmoticonText
+import com.huanchengfly.tieba.post.ui.widgets.compose.InteractionDisclaimerDialog
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyScaffold
 import com.huanchengfly.tieba.post.ui.widgets.compose.NetworkImage
 import com.huanchengfly.tieba.post.ui.widgets.compose.Sizes
+import com.huanchengfly.tieba.post.ui.widgets.compose.TiebaInteractionDisclaimer
 import com.huanchengfly.tieba.post.ui.widgets.compose.TitleCentredToolbar
 import com.huanchengfly.tieba.post.utils.AccountUtil.LocalAccount
 import com.huanchengfly.tieba.post.utils.EmoticonManager
@@ -118,7 +121,27 @@ fun ChatPage(
     var conv by remember { mutableStateOf(TiebaIMClient.conversation(peerUid)) }
     var inputText by remember { mutableStateOf("") }
     var showEmoticonPanel by remember { mutableStateOf(false) }
+    var showReadOnlyDisclaimer by remember { mutableStateOf(false) }
+    var pendingActionAfterDisclaimer by remember { mutableStateOf<(() -> Unit)?>(null) }
     val listState = rememberLazyListState()
+
+    if (showReadOnlyDisclaimer) {
+        InteractionDisclaimerDialog(
+            mandatory = false,
+            onDismiss = { showReadOnlyDisclaimer = false },
+        )
+    }
+
+    pendingActionAfterDisclaimer?.let { pending ->
+        InteractionDisclaimerDialog(
+            mandatory = true,
+            onDismiss = { pendingActionAfterDisclaimer = null },
+            onAccepted = {
+                pendingActionAfterDisclaimer = null
+                pending()
+            },
+        )
+    }
 
     val resolvedName = remember(conv, peerName, peerUid) {
         conv?.displayName?.takeIf { it.isNotBlank() && it != "用户 $peerUid" }
@@ -202,6 +225,13 @@ fun ChatPage(
                     },
                     actions = {
                         ActionItem(
+                            icon = Icons.Outlined.GppMaybe,
+                            contentDescription = "发帖、回复与私信免责声明"
+                        ) {
+                            showEmoticonPanel = false
+                            showReadOnlyDisclaimer = true
+                        }
+                        ActionItem(
                             icon = Icons.Rounded.Person,
                             contentDescription = "用户主页"
                         ) {
@@ -267,16 +297,24 @@ fun ChatPage(
                                 .fillMaxWidth()
                                 .padding(horizontal = 8.dp, vertical = 6.dp)
                         ) {
+                            val triggerPickImage = {
+                                showEmoticonPanel = false
+                                scope.emitGlobalEvent(
+                                    GlobalEvent.StartSelectImages(
+                                        id = pickerId,
+                                        maxCount = 1,
+                                        mediaType = PickMediasRequest.ImageOnly,
+                                    )
+                                )
+                            }
                             IconButton(
                                 onClick = {
-                                    showEmoticonPanel = false
-                                    scope.emitGlobalEvent(
-                                        GlobalEvent.StartSelectImages(
-                                            id = pickerId,
-                                            maxCount = 1,
-                                            mediaType = PickMediasRequest.ImageOnly,
-                                        )
-                                    )
+                                    if (TiebaInteractionDisclaimer.isAccepted(context)) {
+                                        triggerPickImage()
+                                    } else {
+                                        showEmoticonPanel = false
+                                        pendingActionAfterDisclaimer = triggerPickImage
+                                    }
                                 }
                             ) {
                                 Icon(
@@ -314,11 +352,9 @@ fun ChatPage(
                                     .weight(1f)
                                     .padding(horizontal = 4.dp)
                             )
-                            IconButton(
-                                enabled = inputText.isNotBlank(),
-                                onClick = {
-                                    val content = inputText.trim()
-                                    if (content.isEmpty()) return@IconButton
+                            val triggerSendText = {
+                                val content = inputText.trim()
+                                if (content.isNotEmpty()) {
                                     inputText = ""
                                     showEmoticonPanel = false
                                     scope.launch {
@@ -332,6 +368,17 @@ fun ChatPage(
                                         }.onFailure {
                                             context.toastShort(it.message ?: "发送失败")
                                         }
+                                    }
+                                }
+                            }
+                            IconButton(
+                                enabled = inputText.isNotBlank(),
+                                onClick = {
+                                    if (TiebaInteractionDisclaimer.isAccepted(context)) {
+                                        triggerSendText()
+                                    } else {
+                                        showEmoticonPanel = false
+                                        pendingActionAfterDisclaimer = triggerSendText
                                     }
                                 }
                             ) {
