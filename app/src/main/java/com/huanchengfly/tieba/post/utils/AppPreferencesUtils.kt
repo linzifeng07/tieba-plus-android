@@ -176,7 +176,7 @@ open class AppPreferencesUtils private constructor(ctx: Context) {
     )
 
     var oksignFailAutoStop by DataStoreDelegates.boolean(
-        defaultValue = true,
+        defaultValue = false,
         key = "oksign_fail_auto_stop"
     )
 

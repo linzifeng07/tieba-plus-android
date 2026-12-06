@@ -217,12 +217,14 @@ class OKSignService : IntentService(TAG), CoroutineScope, ProgressListener {
     }
 
     override fun onFinish(success: Boolean, signedCount: Int, total: Int) {
+        val summary = when {
+            total <= 0 -> getString(R.string.text_oksign_no_signable)
+            signedCount < total -> "成功签到 $signedCount 个吧，已跳过 ${total - signedCount} 个失败贴吧"
+            else -> getString(R.string.text_oksign_done, signedCount)
+        }
         updateNotification(
             getString(R.string.title_oksign_finish),
-            if (total > 0) getString(
-                R.string.text_oksign_done,
-                signedCount
-            ) else getString(R.string.text_oksign_no_signable),
+            summary,
             packageManager.getLaunchIntentForPackage(packageName)?.apply {
                 addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
             }

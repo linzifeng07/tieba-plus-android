@@ -131,13 +131,13 @@ class SingleAccountSigner(
                 signData.addAll(
                     forumGuideBean.likeForum
                         .filter { it.isSign != 1 }
-                        .map {
+                        .mapIndexed { idx, it ->
                             SignDataBean(
                                 it.forumName,
                                 it.forumId.toString(),
                                 userName,
                                 tbs,
-                                it.levelId.toInt() >= mSignLevel && signData.size < mSignMax
+                                it.levelId.toInt() >= mSignLevel && idx < mSignMax
                             )
                         }
                 )
@@ -197,14 +197,15 @@ class SingleAccountSigner(
                     .flatMapConcat {
                         if (!context.appPreferences.oksignFailAutoStop) {
                             signFlow(it).catch { e ->
-                                result = false
                                 lastFailure = e
-                                mProgressListener?.onFailure(
-                                    position,
-                                    totalCount,
-                                    e.getErrorCode(),
-                                    e.getErrorMessage()
-                                )
+                                withContext(Dispatchers.Main) {
+                                    mProgressListener?.onFailure(
+                                        position,
+                                        totalCount,
+                                        e.getErrorCode(),
+                                        e.getErrorMessage()
+                                    )
+                                }
                                 delay(getSignDelay())
                             }
                         } else signFlow(it)
@@ -213,15 +214,20 @@ class SingleAccountSigner(
             .catch { e ->
                 result = false
                 lastFailure = e
-                mProgressListener?.onFailure(
-                    position,
-                    totalCount,
-                    e.getErrorCode(),
-                    e.getErrorMessage()
-                )
+                withContext(Dispatchers.Main) {
+                    mProgressListener?.onFailure(
+                        position,
+                        totalCount,
+                        e.getErrorCode(),
+                        e.getErrorMessage()
+                    )
+                }
                 delay(getSignDelay())
             }
             .onCompletion {
+                if (totalCount == 0 || successCount > 0) {
+                    result = true
+                }
                 withContext(Dispatchers.Main) {
                     mProgressListener?.onFinish(
                         successCount == totalCount,
@@ -233,12 +239,14 @@ class SingleAccountSigner(
             .collect {
                 result = true
                 successCount += 1
-                mProgressListener?.onProgressFinish(
-                    signData[position],
-                    it,
-                    position,
-                    totalCount
-                )
+                withContext(Dispatchers.Main) {
+                    mProgressListener?.onProgressFinish(
+                        signData[position],
+                        it,
+                        position,
+                        totalCount
+                    )
+                }
                 delay(getSignDelay())
             }
         return result

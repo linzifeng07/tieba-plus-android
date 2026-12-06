@@ -216,10 +216,24 @@ internal fun SubPostsContent(
     )
 
     val lazyListState = rememberLazyListState()
+    var highlightedSubPostId by remember(threadId, postId, subPostId) { mutableStateOf(0L) }
+
+    androidx.compose.runtime.LaunchedEffect(highlightedSubPostId) {
+        if (highlightedSubPostId != 0L) {
+            delay(1400L)
+            highlightedSubPostId = 0L
+        }
+    }
 
     viewModel.onEvent<SubPostsUiEvent.ScrollToSubPosts> {
-        delay(20)
-        lazyListState.scrollToItem(2 + subPosts.indexOfFirst { it.id == subPostId })
+        if (subPostId > 0L) {
+            val targetIdx = subPosts.indexOfFirst { it.id == subPostId }
+            if (targetIdx >= 0) {
+                delay(20)
+                highlightedSubPostId = subPostId
+                lazyListState.scrollToItem(2 + targetIdx)
+            }
+        }
     }
 
     val confirmDeleteDialogState = rememberDialogState()
@@ -504,6 +518,16 @@ internal fun SubPostsContent(
                         items = subPosts,
                         key = { _, subPost -> subPost.id }
                     ) { _, item ->
+                        val isHighlighted = highlightedSubPostId != 0L && item.id == highlightedSubPostId
+                        val highlightBg by androidx.compose.animation.animateColorAsState(
+                            targetValue = if (isHighlighted) {
+                                ExtendedTheme.colors.primary.copy(alpha = 0.14f)
+                            } else {
+                                androidx.compose.ui.graphics.Color.Transparent
+                            },
+                            label = "locateSubPostHighlight"
+                        )
+                        Box(modifier = Modifier.background(highlightBg)) {
                         SubPostItem(
                             item = item,
                             canDelete = { it.author_id == account?.uid?.toLongOrNull() || it.author?.id == account?.uid?.toLongOrNull() || thread?.get { author?.id } ==  account?.uid?.toLongOrNull() },
@@ -552,6 +576,7 @@ internal fun SubPostsContent(
                                 confirmDeleteDialogState.show()
                             },
                         )
+                        }
                     }
                 }
             }

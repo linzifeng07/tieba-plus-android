@@ -754,8 +754,44 @@ fun ThreadPageContent(
         closeBottomSheet()
     }
 
+    var pendingLocatePostId by remember(threadId, postId) {
+        mutableStateOf(postId)
+    }
+    var highlightedPostId by remember(threadId, postId) {
+        mutableStateOf(0L)
+    }
+
+    LaunchedEffect(pendingLocatePostId, data, isRefreshing) {
+        if (pendingLocatePostId > 0L && !isRefreshing && data.isNotEmpty()) {
+            val targetIdx = data.indexOfFirst { it.post.get { id } == pendingLocatePostId }
+            if (targetIdx >= 0) {
+                val targetPid = pendingLocatePostId
+                pendingLocatePostId = 0L
+                highlightedPostId = targetPid
+                // FirstPost(0) + ThreadHeader(1) + LoadPreviousBtn(2) + targetIdx
+                val baseOffset = if (curSortType == ThreadSortType.SORT_TYPE_DESC && latestPosts.isNotEmpty()) {
+                    3 + latestPosts.size
+                } else {
+                    3
+                }
+                lazyListState.scrollToItem(baseOffset + targetIdx)
+            } else if (firstPost?.get { id } == pendingLocatePostId) {
+                pendingLocatePostId = 0L
+            }
+        }
+    }
+
+    LaunchedEffect(highlightedPostId) {
+        if (highlightedPostId != 0L) {
+            kotlinx.coroutines.delay(1400L)
+            highlightedPostId = 0L
+        }
+    }
+
     viewModel.onEvent<ThreadUiEvent.ScrollToFirstReply> {
-        lazyListState.animateScrollToItem(1)
+        if (pendingLocatePostId <= 0L) {
+            lazyListState.animateScrollToItem(1)
+        }
     }
     viewModel.onEvent<ThreadUiEvent.ScrollToLatestReply> {
         if (curSortType != ThreadSortType.SORT_TYPE_DESC) {
@@ -765,9 +801,11 @@ fun ThreadPageContent(
         }
     }
     viewModel.onEvent<ThreadUiEvent.LoadSuccess> {
-        if (it.page > 1 || waitLoadSuccessAndScrollToFirstReply) {
+        if (pendingLocatePostId <= 0L && (it.page > 1 || waitLoadSuccessAndScrollToFirstReply)) {
             waitLoadSuccessAndScrollToFirstReply = false
             lazyListState.animateScrollToItem(1)
+        } else if (waitLoadSuccessAndScrollToFirstReply) {
+            waitLoadSuccessAndScrollToFirstReply = false
         }
     }
     viewModel.onEvent<ThreadUiEvent.AddFavoriteSuccess> {
@@ -1943,13 +1981,24 @@ fun ThreadPageContent(
                                         items = data,
                                         key = { (item) -> "Post_${item.get { id }}" }
                                     ) { (item, blocked, renders, subPosts) ->
+                                        val isHighlighted = highlightedPostId != 0L && item.get { id } == highlightedPostId
+                                        val highlightBg by animateColorAsState(
+                                            targetValue = if (isHighlighted) {
+                                                ExtendedTheme.colors.primary.copy(alpha = 0.14f)
+                                            } else {
+                                                Color.Transparent
+                                            },
+                                            label = "locatePostHighlight"
+                                        )
                                         Container {
-                                            PostCard(
-                                                item,
-                                                renders,
-                                                subPosts,
-                                                blocked
-                                            )
+                                            Box(modifier = Modifier.background(highlightBg)) {
+                                                PostCard(
+                                                    item,
+                                                    renders,
+                                                    subPosts,
+                                                    blocked
+                                                )
+                                            }
                                         }
                                     }
                                 }

@@ -126,7 +126,7 @@ fun OKSignSettingsPage(
                     },
                     key = "oksign_fail_auto_stop",
                     title = stringResource(id = R.string.title_oksign_fail_auto_stop),
-                    defaultChecked = true,
+                    defaultChecked = false,
                     summary = stringResource(id = R.string.summary_oksign_fail_auto_stop),
                 )
             }
