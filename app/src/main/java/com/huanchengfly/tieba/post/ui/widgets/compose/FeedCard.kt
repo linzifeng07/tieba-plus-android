@@ -4,6 +4,7 @@ import android.content.pm.ActivityInfo
 import android.util.Log
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.LocalContentColor
@@ -85,6 +87,10 @@ import com.huanchengfly.tieba.post.arch.wrapImmutable
 import com.huanchengfly.tieba.post.findActivity
 import com.huanchengfly.tieba.post.goToActivity
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
+import com.huanchengfly.tieba.post.ui.common.theme.compose.cardBorderColor
+import com.huanchengfly.tieba.post.ui.common.theme.compose.likeActiveColor
+import com.huanchengfly.tieba.post.ui.common.theme.compose.pillSurface
+import com.huanchengfly.tieba.post.ui.common.theme.compose.subtleCardSurface
 import com.huanchengfly.tieba.post.ui.common.windowsizeclass.WindowWidthSizeClass
 import com.huanchengfly.tieba.post.ui.page.photoview.PhotoViewActivity
 import com.huanchengfly.tieba.post.ui.utils.getPhotoViewData
@@ -224,8 +230,8 @@ fun Card(
     val cardModifier =
         if (onClick != null) Modifier.debounceClickable(onClick = onClick) else Modifier
 
-    val paddingModifier = if (action != null) Modifier.padding(top = 16.dp)
-    else Modifier.padding(vertical = 16.dp)
+    val paddingModifier = if (action != null) Modifier.padding(top = 14.dp, bottom = 4.dp)
+    else Modifier.padding(vertical = 14.dp)
 
     Column(
         modifier = cardModifier
@@ -235,12 +241,15 @@ fun Card(
     ) {
         header()
         Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp),
             modifier = Modifier.padding(top = 10.dp)
         ) {
             content()
         }
-        action?.invoke(this)
+        action?.let {
+            Spacer(modifier = Modifier.height(4.dp))
+            it.invoke(this)
+        }
     }
 }
 
@@ -285,20 +294,30 @@ fun ThreadContent(
 ) {
     val goodTip = stringResource(id = R.string.tip_good)
     val accentColor = ExtendedTheme.colors.accent
-    val content = remember(title, abstractText, tabName, showTitle, showAbstract, isGood, goodTip, accentColor) {
+    val titleColor = ExtendedTheme.colors.text
+    val abstractColor = ExtendedTheme.colors.textSecondary
+    val content = remember(title, abstractText, tabName, showTitle, showAbstract, isGood, goodTip, accentColor, titleColor, abstractColor) {
         buildAnnotatedString {
             if (showTitle) {
-                withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
+                withStyle(
+                    style = SpanStyle(
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.5.sp,
+                        color = titleColor
+                    )
+                ) {
                     if (isGood) {
-                        withStyle(style = SpanStyle(color = accentColor)) {
+                        withStyle(style = SpanStyle(color = accentColor, fontWeight = FontWeight.Bold)) {
                             append(goodTip)
                         }
                         append(" ")
                     }
 
                     if (tabName.isNotBlank()) {
-                        append(tabName)
-                        append(" | ")
+                        withStyle(style = SpanStyle(color = abstractColor, fontWeight = FontWeight.Medium)) {
+                            append(tabName)
+                            append(" · ")
+                        }
                     }
 
                     append(title)
@@ -308,7 +327,14 @@ fun ThreadContent(
                 append('\n')
             }
             if (showAbstract) {
-                append(abstractText.emoticonString)
+                withStyle(
+                    style = SpanStyle(
+                        fontSize = if (showTitle) 14.sp else 15.sp,
+                        color = if (showTitle) abstractColor else titleColor
+                    )
+                ) {
+                    append(abstractText.emoticonString)
+                }
             }
         }
     }
@@ -319,7 +345,7 @@ fun ThreadContent(
             .fillMaxWidth()
             .then(modifier),
         fontSize = 15.sp,
-        lineSpacing = 0.8.sp,
+        lineSpacing = 2.sp,
         overflow = TextOverflow.Ellipsis,
         maxLines = maxLines,
         style = MaterialTheme.typography.body1,
@@ -382,31 +408,42 @@ fun ForumInfoChip(
 ) {
     val imageUri = imageUriProvider()
     val name = nameProvider()
+    val hasAvatar = !imageUri.isNullOrBlank()
     Row(
         modifier = Modifier
-            .height(IntrinsicSize.Min)
-            .clip(RoundedCornerShape(4.dp))
-            .background(color = ExtendedTheme.colors.chip)
+            .clip(RoundedCornerShape(100))
+            .background(color = ExtendedTheme.colors.pillSurface)
+            .border(
+                width = 0.5.dp,
+                color = ExtendedTheme.colors.cardBorderColor,
+                shape = RoundedCornerShape(100)
+            )
             .debounceClickable(onClick = onClick)
-            .padding(4.dp),
+            .padding(
+                start = if (hasAvatar) 4.dp else 10.dp,
+                end = 10.dp,
+                top = 3.dp,
+                bottom = 3.dp
+            ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        imageUri?.let {
+        if (hasAvatar) {
             Avatar(
                 data = imageUri,
+                size = 18.dp,
                 contentDescription = stringResource(id = R.string.forum_portrait),
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .aspectRatio(1f),
-                shape = RoundedCornerShape(4.dp)
+                shape = CircleShape
             )
         }
         Text(
             text = stringResource(id = R.string.title_forum_name, name),
             style = MaterialTheme.typography.body2,
-            color = ExtendedTheme.colors.onChip,
+            color = ExtendedTheme.colors.textSecondary,
+            fontWeight = FontWeight.Medium,
             fontSize = 12.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -420,12 +457,17 @@ private fun MediaPlaceholder(
 ) {
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(ExtendedTheme.colors.chip)
+            .clip(RoundedCornerShape(12.dp))
+            .background(ExtendedTheme.colors.pillSurface)
+            .border(
+                width = 0.5.dp,
+                color = ExtendedTheme.colors.cardBorderColor,
+                shape = RoundedCornerShape(12.dp)
+            )
             .clickable(
                 enabled = onClick != null
             ) { onClick?.invoke() }
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -511,7 +553,12 @@ private fun ThreadMedia(
                             modifier = Modifier
                                 .fillMaxWidth(singleMediaFraction)
                                 .aspectRatio(aspectRatio)
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(12.dp))
+                                .border(
+                                    width = 0.5.dp,
+                                    color = ExtendedTheme.colors.cardBorderColor,
+                                    shape = RoundedCornerShape(12.dp)
+                                )
                         )
                     }
                 }
@@ -564,8 +611,13 @@ private fun ThreadMedia(
                             modifier = Modifier
                                 .fillMaxWidth(mediaWidthFraction)
                                 .aspectRatio(mediaAspectRatio)
-                                .clip(RoundedCornerShape(8.dp)),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .border(
+                                    width = 0.5.dp,
+                                    color = ExtendedTheme.colors.cardBorderColor,
+                                    shape = RoundedCornerShape(12.dp)
+                                ),
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
                             showMedias.fastForEachIndexed { index, media ->
                                 val photoViewData = remember(
@@ -714,7 +766,7 @@ fun ThreadAgreeBtn(
     modifier: Modifier = Modifier,
 ) {
     val contentColor =
-        if (hasAgree) ExtendedTheme.colors.primary else ExtendedTheme.colors.textSecondary
+        if (hasAgree) ExtendedTheme.colors.likeActiveColor else ExtendedTheme.colors.textSecondary
     val animatedColor by animateColorAsState(contentColor, label = "agreeBtnContentColor")
 
     ActionBtn(
@@ -808,12 +860,17 @@ fun FeedCard(
                     OriginThreadCard(
                         originThreadInfo = it,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(ExtendedTheme.colors.floorCard)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(ExtendedTheme.colors.subtleCardSurface)
+                            .border(
+                                width = 0.5.dp,
+                                color = ExtendedTheme.colors.cardBorderColor,
+                                shape = RoundedCornerShape(12.dp)
+                            )
                             .debounceClickable(onClick = {
                                 onClickOriginThread(it.get())
                             })
-                            .padding(16.dp)
+                            .padding(14.dp)
                     )
                 }
 
@@ -961,12 +1018,17 @@ fun FeedCard(
                     OriginThreadCard(
                         originThreadInfo = it,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(ExtendedTheme.colors.floorCard)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(ExtendedTheme.colors.subtleCardSurface)
+                            .border(
+                                width = 0.5.dp,
+                                color = ExtendedTheme.colors.cardBorderColor,
+                                shape = RoundedCornerShape(12.dp)
+                            )
                             .debounceClickable(onClick = {
                                 onClickOriginThread(it.get())
                             })
-                            .padding(16.dp)
+                            .padding(14.dp)
                     )
                 }
 
@@ -1038,18 +1100,24 @@ private fun ActionBtn(
     val clickableModifier =
         if (onClick != null) Modifier.debounceClickable(onClick = onClick) else Modifier
     Row(
-        modifier = clickableModifier
-            .padding(vertical = 16.dp)
-            .then(modifier),
+        modifier = modifier
+            .clip(RoundedCornerShape(100))
+            .then(clickableModifier)
+            .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
         ProvideContentColor(color = color) {
-            Box(modifier = Modifier.size(18.dp)) {
+            Box(modifier = Modifier.size(17.dp)) {
                 icon()
             }
-            Spacer(modifier = Modifier.width(8.dp))
-            ProvideTextStyle(value = MaterialTheme.typography.caption) {
+            Spacer(modifier = Modifier.width(6.dp))
+            ProvideTextStyle(
+                value = MaterialTheme.typography.caption.copy(
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            ) {
                 text()
             }
         }

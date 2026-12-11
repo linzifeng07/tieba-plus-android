@@ -11,6 +11,7 @@ import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Brightness2
 import androidx.compose.material.icons.outlined.BrightnessAuto
@@ -18,6 +19,7 @@ import androidx.compose.material.icons.outlined.ColorLens
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.FontDownload
 import androidx.compose.material.icons.outlined.FormatColorFill
+import androidx.compose.material.icons.outlined.MilitaryTech
 import androidx.compose.material.icons.outlined.Upcoming
 import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.runtime.Composable
@@ -54,6 +56,7 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.MyScaffold
 import com.huanchengfly.tieba.post.ui.widgets.compose.Sizes
 import com.huanchengfly.tieba.post.ui.widgets.compose.TitleCentredToolbar
 import com.huanchengfly.tieba.post.utils.AppIconUtil
+import com.huanchengfly.tieba.post.utils.AppPreferencesUtils
 import com.huanchengfly.tieba.post.utils.LauncherIcons
 import com.huanchengfly.tieba.post.utils.ThemeUtil
 import com.ramcosta.composedestinations.annotation.Destination
@@ -90,251 +93,295 @@ fun CustomSettingsPage(
                 .padding(paddingValues)
                 .fillMaxSize(),
         ) {
-            prefsItem {
-                TextPref(
-                    title = stringResource(id = R.string.title_custom_font_size),
-                    leadingIcon = {
-                        LeadingIcon {
-                            AvatarIcon(
-                                icon = Icons.Outlined.FontDownload,
-                                size = Sizes.Small,
-                                contentDescription = null,
-                            )
-                        }
-                    },
-                    onClick = {
-                        context.goToActivity<AppFontSizeActivity>()
-                    }
-                )
-            }
-            prefsItem {
-                val darkThemeValues = stringArrayResource(id = R.array.dark_theme_values)
-                val darkThemeNames = stringArrayResource(id = R.array.dark_theme_names)
-                ListPref(
-                    key = "dark_theme",
-                    title = stringResource(id = R.string.settings_night_mode),
-                    defaultValue = ThemeUtil.THEME_AMOLED_DARK,
-                    leadingIcon = {
-                        LeadingIcon {
-                            AvatarIcon(
-                                icon = Icons.Outlined.Brightness2,
-                                size = Sizes.Small,
-                                contentDescription = null,
-                            )
-                        }
-                    },
-                    entries = darkThemeValues.associateWith { value ->
-                        darkThemeNames[darkThemeValues.indexOf(
-                            value
-                        )]
-                    },
-                    useSelectedAsSummary = true,
-                )
-            }
-            prefsItem {
-                ListPref(
-                    key = "app_icon",
-                    title = stringResource(id = R.string.settings_app_icon),
-                    defaultValue = LauncherIcons.DEFAULT_ICON,
-                    leadingIcon = {
-                        LeadingIcon {
-                            AvatarIcon(
-                                icon = Icons.Outlined.Apps,
-                                size = Sizes.Small,
-                                contentDescription = null,
-                            )
-                        }
-                    },
-                    entries = mapOf(
-                        LauncherIcons.NEW_ICON to "默认图标（浅色）",
-                        LauncherIcons.NEW_ICON_INVERT to "深色图标",
-                        LauncherIcons.OLD_ICON to "经典旧图标",
-                    ),
-                    icons = mapOf(
-                        LauncherIcons.NEW_ICON to {
-                            Image(
-                                painter = rememberDrawablePainter(
-                                    drawable = LocalContext.current.getDrawable(
-                                        R.drawable.ic_launcher_new_round
-                                    )
-                                ),
-                                contentDescription = "默认图标（浅色）",
-                                modifier = Modifier
-                                    .size(Sizes.Medium)
-                                    .clip(CircleShape)
-                                    .border(
-                                        width = 0.5.dp,
-                                        color = ExtendedTheme.colors.divider.copy(alpha = 0.45f),
-                                        shape = CircleShape,
-                                    )
-                            )
-                        },
-                        LauncherIcons.NEW_ICON_INVERT to {
-                            Image(
-                                painter = rememberDrawablePainter(
-                                    drawable = LocalContext.current.getDrawable(
-                                        R.drawable.ic_launcher_new_invert_round
-                                    )
-                                ),
-                                contentDescription = "深色图标",
-                                modifier = Modifier
-                                    .size(Sizes.Medium)
-                                    .clip(CircleShape)
-                                    .border(
-                                        width = 0.5.dp,
-                                        color = ExtendedTheme.colors.divider.copy(alpha = 0.45f),
-                                        shape = CircleShape,
-                                    )
-                            )
-                        },
-                        LauncherIcons.OLD_ICON to {
-                            Image(
-                                painter = rememberDrawablePainter(
-                                    drawable = LocalContext.current.getDrawable(
-                                        R.drawable.ic_launcher_round
-                                    )
-                                ),
-                                contentDescription = "经典旧图标",
-                                modifier = Modifier.size(Sizes.Medium)
-                            )
-                        },
-                    ),
-                    onValueChange = { AppIconUtil.setIcon(icon = it) },
-                    useSelectedAsSummary = true,
-                )
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            prefsGroup(title = context.getString(R.string.settings_group_appearance)) {
                 prefsItem {
-                    val supportThemedIcons = remember {
-                        persistentListOf(
-                            LauncherIcons.NEW_ICON,
-//                            LauncherIcons.NEW_ICON_INVERT,
-                        )
-                    }
-                    val currentLauncherIcon by rememberPreferenceAsState(
-                        key = stringPreferencesKey("app_icon"),
-                        defaultValue = LauncherIcons.NEW_ICON
-                    )
-                    val isCurrentSupportThemedIcon by remember {
-                        derivedStateOf {
-                            supportThemedIcons.contains(currentLauncherIcon)
-                        }
-                    }
-                    SwitchPref(
-                        key = "useThemedIcon",
-                        title = stringResource(id = R.string.title_settings_use_themed_icon),
-                        defaultChecked = false,
-                        enabled = isCurrentSupportThemedIcon,
+                    TextPref(
+                        title = stringResource(id = R.string.title_custom_font_size),
                         leadingIcon = {
                             LeadingIcon {
                                 AvatarIcon(
-                                    icon = Icons.Outlined.ColorLens,
+                                    icon = Icons.Outlined.FontDownload,
                                     size = Sizes.Small,
                                     contentDescription = null,
                                 )
                             }
                         },
-                        onCheckedChange = {
-                            AppIconUtil.setIcon(isThemed = it)
+                        onClick = {
+                            context.goToActivity<AppFontSizeActivity>()
+                        }
+                    )
+                }
+                prefsItem {
+                    val darkThemeValues = stringArrayResource(id = R.array.dark_theme_values)
+                    val darkThemeNames = stringArrayResource(id = R.array.dark_theme_names)
+                    ListPref(
+                        key = "dark_theme",
+                        title = stringResource(id = R.string.settings_night_mode),
+                        defaultValue = ThemeUtil.THEME_AMOLED_DARK,
+                        leadingIcon = {
+                            LeadingIcon {
+                                AvatarIcon(
+                                    icon = Icons.Outlined.Brightness2,
+                                    size = Sizes.Small,
+                                    contentDescription = null,
+                                )
+                            }
                         },
-                        summary = stringResource(id = R.string.tip_settings_use_themed_icon_summary_not_supported).takeUnless { isCurrentSupportThemedIcon },
+                        entries = darkThemeValues.associateWith { value ->
+                            darkThemeNames[darkThemeValues.indexOf(
+                                value
+                            )]
+                        },
+                        useSelectedAsSummary = true,
+                    )
+                }
+                prefsItem {
+                    ListPref(
+                        key = "app_icon",
+                        title = stringResource(id = R.string.settings_app_icon),
+                        defaultValue = LauncherIcons.DEFAULT_ICON,
+                        leadingIcon = {
+                            LeadingIcon {
+                                AvatarIcon(
+                                    icon = Icons.Outlined.Apps,
+                                    size = Sizes.Small,
+                                    contentDescription = null,
+                                )
+                            }
+                        },
+                        entries = mapOf(
+                            LauncherIcons.NEW_ICON to "默认图标（浅色）",
+                            LauncherIcons.NEW_ICON_INVERT to "深色图标",
+                            LauncherIcons.OLD_ICON to "经典旧图标",
+                        ),
+                        icons = mapOf(
+                            LauncherIcons.NEW_ICON to {
+                                Image(
+                                    painter = rememberDrawablePainter(
+                                        drawable = LocalContext.current.getDrawable(
+                                            R.drawable.ic_launcher_new_round
+                                        )
+                                    ),
+                                    contentDescription = "默认图标（浅色）",
+                                    modifier = Modifier
+                                        .size(Sizes.Medium)
+                                        .clip(CircleShape)
+                                        .border(
+                                            width = 0.5.dp,
+                                            color = ExtendedTheme.colors.divider.copy(alpha = 0.45f),
+                                            shape = CircleShape,
+                                        )
+                                )
+                            },
+                            LauncherIcons.NEW_ICON_INVERT to {
+                                Image(
+                                    painter = rememberDrawablePainter(
+                                        drawable = LocalContext.current.getDrawable(
+                                            R.drawable.ic_launcher_new_invert_round
+                                        )
+                                    ),
+                                    contentDescription = "深色图标",
+                                    modifier = Modifier
+                                        .size(Sizes.Medium)
+                                        .clip(CircleShape)
+                                        .border(
+                                            width = 0.5.dp,
+                                            color = ExtendedTheme.colors.divider.copy(alpha = 0.45f),
+                                            shape = CircleShape,
+                                        )
+                                )
+                            },
+                            LauncherIcons.OLD_ICON to {
+                                Image(
+                                    painter = rememberDrawablePainter(
+                                        drawable = LocalContext.current.getDrawable(
+                                            R.drawable.ic_launcher_round
+                                        )
+                                    ),
+                                    contentDescription = "经典旧图标",
+                                    modifier = Modifier.size(Sizes.Medium)
+                                )
+                            },
+                        ),
+                        onValueChange = { AppIconUtil.setIcon(icon = it) },
+                        useSelectedAsSummary = true,
+                    )
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    prefsItem {
+                        val supportThemedIcons = remember {
+                            persistentListOf(
+                                LauncherIcons.NEW_ICON,
+//                            LauncherIcons.NEW_ICON_INVERT,
+                            )
+                        }
+                        val currentLauncherIcon by rememberPreferenceAsState(
+                            key = stringPreferencesKey("app_icon"),
+                            defaultValue = LauncherIcons.NEW_ICON
+                        )
+                        val isCurrentSupportThemedIcon by remember {
+                            derivedStateOf {
+                                supportThemedIcons.contains(currentLauncherIcon)
+                            }
+                        }
+                        SwitchPref(
+                            key = "useThemedIcon",
+                            title = stringResource(id = R.string.title_settings_use_themed_icon),
+                            defaultChecked = false,
+                            enabled = isCurrentSupportThemedIcon,
+                            leadingIcon = {
+                                LeadingIcon {
+                                    AvatarIcon(
+                                        icon = Icons.Outlined.ColorLens,
+                                        size = Sizes.Small,
+                                        contentDescription = null,
+                                    )
+                                }
+                            },
+                            onCheckedChange = {
+                                AppIconUtil.setIcon(isThemed = it)
+                            },
+                            summary = stringResource(id = R.string.tip_settings_use_themed_icon_summary_not_supported).takeUnless { isCurrentSupportThemedIcon },
+                        )
+                    }
+                }
+                prefsItem {
+                    SwitchPref(
+                        key = "follow_system_night",
+                        title = stringResource(id = R.string.title_settings_follow_system_night),
+                        defaultChecked = true,
+                    ) {
+                        LeadingIcon {
+                            AvatarIcon(
+                                icon = Icons.Outlined.BrightnessAuto,
+                                size = Sizes.Small,
+                                contentDescription = null,
+                            )
+                        }
+                    }
+                }
+                prefsItem {
+                    SwitchPref(
+                        key = "status_bar_darker",
+                        title = stringResource(id = R.string.title_settings_status_bar_darker),
+                        summary = stringResource(id = R.string.summary_settings_status_bar_darker),
+                        defaultChecked = true,
+                    ) {
+                        LeadingIcon {
+                            AvatarIcon(
+                                icon = ImageVector.vectorResource(id = R.drawable.ic_beaker),
+                                size = Sizes.Small,
+                                contentDescription = null,
+                            )
+                        }
+                    }
+                }
+                prefsItem {
+                    SwitchPref(
+                        key = "custom_toolbar_primary_color",
+                        title = stringResource(id = R.string.tip_toolbar_primary_color),
+                        defaultChecked = false,
+                        leadingIcon = {
+                            LeadingIcon {
+                                AvatarIcon(
+                                    icon = Icons.Outlined.FormatColorFill,
+                                    size = Sizes.Small,
+                                    contentDescription = null,
+                                )
+                            }
+                        },
+                        summary = stringResource(id = R.string.tip_toolbar_primary_color_summary),
                     )
                 }
             }
-            prefsItem {
-                SwitchPref(
-                    key = "follow_system_night",
-                    title = stringResource(id = R.string.title_settings_follow_system_night),
-                    defaultChecked = true,
-                ) {
-                    LeadingIcon {
-                        AvatarIcon(
-                            icon = Icons.Outlined.BrightnessAuto,
-                            size = Sizes.Small,
-                            contentDescription = null,
-                        )
-                    }
-                }
-            }
-            prefsItem {
-                SwitchPref(
-                    key = "status_bar_darker",
-                    title = stringResource(id = R.string.title_settings_status_bar_darker),
-                    summary = stringResource(id = R.string.summary_settings_status_bar_darker),
-                    defaultChecked = true,
-                ) {
-                    LeadingIcon {
-                        AvatarIcon(
-                            icon = ImageVector.vectorResource(id = R.drawable.ic_beaker),
-                            size = Sizes.Small,
-                            contentDescription = null,
-                        )
-                    }
-                }
-            }
-            prefsItem {
-                SwitchPref(
-                    key = "custom_toolbar_primary_color",
-                    title = stringResource(id = R.string.tip_toolbar_primary_color),
-                    defaultChecked = false,
-                    leadingIcon = {
+            prefsGroup(title = context.getString(R.string.settings_group_home_layout)) {
+                prefsItem {
+                    SwitchPref(
+                        key = "listSingle",
+                        title = stringResource(id = R.string.settings_forum_single),
+                        summary = stringResource(id = R.string.settings_forum_single_summary),
+                        defaultChecked = false,
+                    ) {
                         LeadingIcon {
                             AvatarIcon(
-                                icon = Icons.Outlined.FormatColorFill,
+                                icon = Icons.Outlined.ViewAgenda,
                                 size = Sizes.Small,
                                 contentDescription = null,
                             )
                         }
-                    },
-                    summary = stringResource(id = R.string.tip_toolbar_primary_color_summary),
-                )
-            }
-            prefsItem {
-                SwitchPref(
-                    key = "listSingle",
-                    title = stringResource(id = R.string.settings_forum_single),
-                    defaultChecked = false,
-                ) {
-                    LeadingIcon {
-                        AvatarIcon(
-                            icon = Icons.Outlined.ViewAgenda,
-                            size = Sizes.Small,
-                            contentDescription = null,
-                        )
                     }
                 }
-            }
-            prefsItem {
-                SwitchPref(
-                    key = "hideExplore",
-                    title = stringResource(id = R.string.title_hide_explore),
-                    defaultChecked = false,
-                ) {
-                    LeadingIcon {
-                        AvatarIcon(
-                            icon = Icons.Outlined.Explore,
-                            size = Sizes.Small,
-                            contentDescription = null,
-                        )
-                    }
+                prefsItem {
+                    ListPref(
+                        key = AppPreferencesUtils.KEY_HOME_FORUM_LEVEL_DISPLAY,
+                        title = stringResource(id = R.string.settings_home_forum_level_display),
+                        defaultValue = AppPreferencesUtils.HOME_FORUM_LEVEL_SHOW,
+                        leadingIcon = {
+                            LeadingIcon {
+                                AvatarIcon(
+                                    icon = Icons.Outlined.MilitaryTech,
+                                    size = Sizes.Small,
+                                    contentDescription = null,
+                                )
+                            }
+                        },
+                        entries = mapOf(
+                            AppPreferencesUtils.HOME_FORUM_LEVEL_SHOW to stringResource(id = R.string.home_forum_level_show),
+                            AppPreferencesUtils.HOME_FORUM_LEVEL_HIDE_IN_GRID to stringResource(id = R.string.home_forum_level_hide_in_grid),
+                            AppPreferencesUtils.HOME_FORUM_LEVEL_HIDE_ALL to stringResource(id = R.string.home_forum_level_hide_all),
+                        ),
+                        useSelectedAsSummary = true,
+                    )
                 }
-            }
-            prefsItem {
-                SwitchPref(
-                    key = "liftUpBottomBar",
-                    title = stringResource(id = R.string.title_lift_up_bottom_bar),
-                    defaultChecked = true,
-                    leadingIcon = {
+                prefsItem {
+                    SwitchPref(
+                        key = AppPreferencesUtils.KEY_HOME_FORUM_GRID_SHOW_AVATAR,
+                        title = stringResource(id = R.string.settings_home_forum_grid_show_avatar),
+                        summaryOn = stringResource(id = R.string.summary_home_forum_grid_show_avatar_on),
+                        summaryOff = stringResource(id = R.string.summary_home_forum_grid_show_avatar_off),
+                        defaultChecked = true,
+                    ) {
                         LeadingIcon {
                             AvatarIcon(
-                                icon = Icons.Outlined.Upcoming,
+                                icon = Icons.Outlined.AccountCircle,
                                 size = Sizes.Small,
                                 contentDescription = null,
                             )
                         }
-                    },
-                    summary = stringResource(id = R.string.summary_lift_up_bottom_bar),
-                )
+                    }
+                }
+                prefsItem {
+                    SwitchPref(
+                        key = "hideExplore",
+                        title = stringResource(id = R.string.title_hide_explore),
+                        defaultChecked = false,
+                    ) {
+                        LeadingIcon {
+                            AvatarIcon(
+                                icon = Icons.Outlined.Explore,
+                                size = Sizes.Small,
+                                contentDescription = null,
+                            )
+                        }
+                    }
+                }
+                prefsItem {
+                    SwitchPref(
+                        key = "liftUpBottomBar",
+                        title = stringResource(id = R.string.title_lift_up_bottom_bar),
+                        defaultChecked = true,
+                        leadingIcon = {
+                            LeadingIcon {
+                                AvatarIcon(
+                                    icon = Icons.Outlined.Upcoming,
+                                    size = Sizes.Small,
+                                    contentDescription = null,
+                                )
+                            }
+                        },
+                        summary = stringResource(id = R.string.summary_lift_up_bottom_bar),
+                    )
+                }
             }
         }
     }

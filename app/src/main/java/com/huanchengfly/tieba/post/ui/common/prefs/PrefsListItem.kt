@@ -8,7 +8,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 @Composable
 @ExperimentalMaterialApi
@@ -37,7 +39,7 @@ fun PrefsListItem(
     }
 
     val styledText = applyTextStyle(
-        typography.subtitle1,
+        typography.subtitle1.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
         textColor,
         when {
             enabled || !darkenOnDisable -> ContentAlpha.high
@@ -46,7 +48,7 @@ fun PrefsListItem(
         text
     )!!
     val styledSecondaryText = applyTextStyle(
-        typography.body2,
+        typography.body2.copy(fontSize = 12.5.sp, lineHeight = 17.sp),
         textColor,
         when {
             enabled || !darkenOnDisable -> ContentAlpha.medium
@@ -79,8 +81,8 @@ private object AnyLine {
     private val MinHeightSmaller = 32.dp
     private val IconMinPaddedWidth = 40.dp
     private val ContentPadding = 16.dp
-    private val VerticalPadding = 16.dp
-    private val SingleLinePadding = 16.dp //used when no secondary text is supplied
+    private val VerticalPadding = 13.dp
+    private val SingleLinePadding = 14.dp //used when no secondary text is supplied
 
     @Composable
     fun CustomListItem(
@@ -120,7 +122,7 @@ private object AnyLine {
             }
 
             Column(
-                verticalArrangement = Arrangement.Center,
+                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
                 modifier = Modifier.weight(1f)
             ) {
                 text()
@@ -128,7 +130,7 @@ private object AnyLine {
             }
 
             if (trailing != null) {
-                Spacer(modifier = Modifier.width(24.dp))
+                Spacer(modifier = Modifier.width(16.dp))
                 trailing.invoke()
             }
         }

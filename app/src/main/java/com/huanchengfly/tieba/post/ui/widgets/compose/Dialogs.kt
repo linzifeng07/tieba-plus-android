@@ -2,6 +2,7 @@ package com.huanchengfly.tieba.post.ui.widgets.compose
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,6 +47,8 @@ import androidx.constraintlayout.compose.Visibility
 import com.huanchengfly.tieba.post.R
 import com.huanchengfly.tieba.post.arch.BaseComposeActivity.Companion.LocalWindowSizeClass
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
+import com.huanchengfly.tieba.post.ui.common.theme.compose.cardBorderColor
+import com.huanchengfly.tieba.post.ui.common.theme.compose.contrastingContentColor
 import com.huanchengfly.tieba.post.ui.common.windowsizeclass.WindowWidthSizeClass
 import com.huanchengfly.tieba.post.ui.widgets.compose.dialogs.AnyPopDialog
 import com.huanchengfly.tieba.post.ui.widgets.compose.dialogs.AnyPopDialogProperties
@@ -59,6 +62,7 @@ fun DialogScope.DialogPositiveButton(
     text: String,
     onClick: () -> Unit = {}
 ) {
+    val bgColor = ExtendedTheme.colors.accent
     TextButton(
         onClick = {
             onClick()
@@ -68,14 +72,15 @@ fun DialogScope.DialogPositiveButton(
             .fillMaxWidth(),
         shape = RoundedCornerShape(100),
         colors = ButtonDefaults.textButtonColors(
-            backgroundColor = MaterialTheme.colors.secondary,
-            contentColor = MaterialTheme.colors.onSecondary
+            backgroundColor = bgColor,
+            contentColor = bgColor.contrastingContentColor()
         ),
     ) {
         Text(
             text = text,
-            fontSize = 16.sp,
-            modifier = Modifier.padding(vertical = 4.dp),
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(vertical = 5.dp),
         )
     }
 }
@@ -94,15 +99,16 @@ fun DialogScope.DialogNegativeButton(
         shape = RoundedCornerShape(100),
         colors = ButtonDefaults.textButtonColors(
             backgroundColor = ExtendedTheme.colors.text.copy(
-                alpha = 0.1f
+                alpha = 0.08f
             ),
             contentColor = ExtendedTheme.colors.text
         ),
     ) {
         Text(
             text = text,
-            fontSize = 16.sp,
-            modifier = Modifier.padding(vertical = 4.dp),
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(vertical = 5.dp),
         )
     }
 }
@@ -405,6 +411,11 @@ fun Dialog(
                 .padding(16.dp)
                 .background(
                     color = ExtendedTheme.colors.windowBackground,
+                    shape = RoundedCornerShape(24.dp)
+                )
+                .border(
+                    width = 0.5.dp,
+                    color = ExtendedTheme.colors.cardBorderColor,
                     shape = RoundedCornerShape(24.dp)
                 )
                 .padding(vertical = 24.dp),

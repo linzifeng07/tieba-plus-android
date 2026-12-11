@@ -127,10 +127,15 @@ import com.huanchengfly.tieba.post.ui.common.PicContentRender
 import com.huanchengfly.tieba.post.ui.common.PbContentText
 import com.huanchengfly.tieba.post.ui.common.PicWaterfallContentRender
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
+import com.huanchengfly.tieba.post.ui.common.theme.compose.cardBorderColor
 import com.huanchengfly.tieba.post.ui.common.theme.compose.invertChipBackground
 import com.huanchengfly.tieba.post.ui.common.theme.compose.invertChipContent
+import com.huanchengfly.tieba.post.ui.common.theme.compose.likeActiveColor
 import com.huanchengfly.tieba.post.ui.common.theme.compose.loadMoreIndicator
+import com.huanchengfly.tieba.post.ui.common.theme.compose.pillSurface
 import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
+import com.huanchengfly.tieba.post.ui.common.theme.compose.subtleCardSurface
+import com.huanchengfly.tieba.post.ui.common.theme.compose.subtleDivider
 import com.huanchengfly.tieba.post.ui.common.theme.compose.threadBottomBar
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
 import com.huanchengfly.tieba.post.ui.page.ProvideNavigator
@@ -219,15 +224,15 @@ fun PostAgreeBtn(
     modifier: Modifier = Modifier
 ) {
     val animatedColor by animateColorAsState(
-        targetValue = if (hasAgreed) ExtendedTheme.colors.accent else ExtendedTheme.colors.textSecondary,
+        targetValue = if (hasAgreed) ExtendedTheme.colors.likeActiveColor else ExtendedTheme.colors.textSecondary,
         label = "postAgreeBtnColor"
     )
     Button(
         onClick = onClick,
-        shape = RoundedCornerShape(4.dp),
+        shape = RoundedCornerShape(100),
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
         colors = ButtonDefaults.buttonColors(
-            backgroundColor = ExtendedTheme.colors.background,
+            backgroundColor = Color.Transparent,
             contentColor = animatedColor
         ),
         modifier = modifier
@@ -261,7 +266,7 @@ private fun BottomBarAgreeBtn(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val color = if (hasAgreed) ExtendedTheme.colors.accent else ExtendedTheme.colors.textSecondary
+    val color = if (hasAgreed) ExtendedTheme.colors.likeActiveColor else ExtendedTheme.colors.textSecondary
     val animatedColor by animateColorAsState(color, label = "agreeBtnColor")
 
     Button(
@@ -372,7 +377,7 @@ private fun ToggleButton(
         onClick = onClick,
         modifier = modifier,
         enabled = true,
-        shape = RoundedCornerShape(6.dp),
+        shape = RoundedCornerShape(14.dp),
         color = animatedBackgroundColor,
         contentColor = animatedColor,
     ) {
@@ -1503,7 +1508,7 @@ fun ThreadPageContent(
             ) { paddingValues ->
                 ModalBottomSheetLayout(
                     sheetState = bottomSheetState,
-                    sheetShape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
+                    sheetShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
                     sheetBackgroundColor = ExtendedTheme.colors.windowBackground,
                     sheetContent = {
                         ThreadMenu(
@@ -1731,8 +1736,13 @@ fun ThreadPageContent(
                                                             modifier = Modifier
                                                                 .padding(horizontal = 16.dp)
                                                                 .padding(bottom = 16.dp)
-                                                                .clip(RoundedCornerShape(6.dp))
-                                                                .background(ExtendedTheme.colors.floorCard)
+                                                                .clip(RoundedCornerShape(12.dp))
+                                                                .background(ExtendedTheme.colors.subtleCardSurface)
+                                                                .border(
+                                                                    width = 0.5.dp,
+                                                                    color = ExtendedTheme.colors.cardBorderColor,
+                                                                    shape = RoundedCornerShape(12.dp)
+                                                                )
                                                                 .debounceClickable(onClick = {
                                                                     navigator.navigate(
                                                                         ThreadPageDestination(
@@ -1741,7 +1751,7 @@ fun ThreadPageContent(
                                                                         )
                                                                     )
                                                                 })
-                                                                .padding(16.dp)
+                                                                .padding(14.dp)
                                                         )
                                                     }
 
@@ -2039,7 +2049,12 @@ private fun TopBar(
                             .padding(horizontal = 48.dp)
                             .height(IntrinsicSize.Min)
                             .clip(RoundedCornerShape(100))
-                            .background(ExtendedTheme.colors.chip)
+                            .background(ExtendedTheme.colors.pillSurface)
+                            .border(
+                                width = 0.5.dp,
+                                color = ExtendedTheme.colors.cardBorderColor,
+                                shape = RoundedCornerShape(100)
+                            )
                             .debounceClickable(onClick = onForumClick)
                             .padding(4.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -2084,6 +2099,10 @@ private fun BottomBar(
     Column(
         modifier = Modifier.background(ExtendedTheme.colors.threadBottomBar)
     ) {
+        VerticalDivider(
+            color = ExtendedTheme.colors.subtleDivider,
+            thickness = 0.5.dp
+        )
         Row(
             modifier = Modifier
                 .height(IntrinsicSize.Min)
@@ -2102,17 +2121,24 @@ private fun BottomBar(
                 )
 
                 Row(
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .padding(vertical = 8.dp)
                         .weight(1f)
-                        .clip(RoundedCornerShape(6.dp))
+                        .clip(RoundedCornerShape(100))
                         .background(ExtendedTheme.colors.bottomBarSurface)
+                        .border(
+                            width = 0.5.dp,
+                            color = ExtendedTheme.colors.cardBorderColor,
+                            shape = RoundedCornerShape(100)
+                        )
                         .debounceClickable(onClick = onClickReply)
-                        .padding(8.dp),
+                        .padding(horizontal = 14.dp, vertical = 9.dp),
                 ) {
                     Text(
                         text = stringResource(id = R.string.tip_reply_thread),
                         style = MaterialTheme.typography.caption,
+                        fontSize = 13.sp,
                         color = ExtendedTheme.colors.onBottomBarSurface,
                     )
                 }
@@ -2373,10 +2399,15 @@ fun PostCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .then(paddingModifier)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(ExtendedTheme.colors.floorCard)
-                                .padding(vertical = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(ExtendedTheme.colors.subtleCardSurface)
+                                .border(
+                                    width = 0.5.dp,
+                                    color = ExtendedTheme.colors.cardBorderColor,
+                                    shape = RoundedCornerShape(12.dp)
+                                )
+                                .padding(vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             subPosts.fastForEach { item ->
                                 BlockableContent(

@@ -397,9 +397,10 @@ private enum class TabSlots {
 fun PagerTabIndicator(
     pagerState: PagerState,
     tabPositions: List<TabPosition>,
+    color: Color = LocalContentColor.current,
 ) {
     if (tabPositions.isNotEmpty()) {
-        val tabWidth = 16.dp
+        val tabWidth = 22.dp
         val currentPage = minOf(tabPositions.lastIndex, pagerState.currentPage)
         val currentTab = tabPositions[currentPage]
         val prevTab = tabPositions.getOrNull(currentPage - 1)
@@ -415,16 +416,19 @@ fun PagerTabIndicator(
         } else {
             currentTabLeft
         }
-        val animatedIndicatorOffset by animateDpAsState(targetValue = indicatorOffset)
+        val animatedIndicatorOffset by animateDpAsState(
+            targetValue = indicatorOffset,
+            label = "pagerTabIndicatorOffset"
+        )
         Box(
             Modifier
                 .fillMaxWidth()
                 .wrapContentSize(Alignment.BottomStart)
-                .offset(x = animatedIndicatorOffset, y = (-8).dp)
-                .width(16.dp)
+                .offset(x = animatedIndicatorOffset, y = (-6).dp)
+                .width(tabWidth)
                 .height(3.dp)
                 .clip(RoundedCornerShape(100))
-                .background(color = LocalContentColor.current)
+                .background(color = color)
         )
     }
 }
@@ -432,22 +436,26 @@ fun PagerTabIndicator(
 @Composable
 fun TabIndicator(
     selectedTabIndex: Int,
-    tabPositions: List<TabPosition>
+    tabPositions: List<TabPosition>,
+    color: Color = LocalContentColor.current,
 ) {
     if (tabPositions.isNotEmpty()) {
-        val tabIndicatorWidth = 16.dp
+        val tabIndicatorWidth = 22.dp
         val currentTab = tabPositions[selectedTabIndex]
         val currentTabLeft = currentTab.left + (currentTab.width / 2 - tabIndicatorWidth / 2)
-        val animatedIndicatorOffset by animateDpAsState(targetValue = currentTabLeft)
+        val animatedIndicatorOffset by animateDpAsState(
+            targetValue = currentTabLeft,
+            label = "tabIndicatorOffset"
+        )
         Box(
             Modifier
                 .fillMaxWidth()
                 .wrapContentSize(Alignment.BottomStart)
-                .offset(x = animatedIndicatorOffset, y = (-8).dp)
+                .offset(x = animatedIndicatorOffset, y = (-6).dp)
                 .width(tabIndicatorWidth)
                 .height(3.dp)
                 .clip(RoundedCornerShape(100))
-                .background(color = LocalContentColor.current)
+                .background(color = color)
         )
     }
 }

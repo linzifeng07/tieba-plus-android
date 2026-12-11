@@ -1,6 +1,7 @@
 package com.huanchengfly.tieba.post.ui.page.forum.threadlist
 
 import android.content.Context
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,8 +30,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,6 +51,7 @@ import com.huanchengfly.tieba.post.arch.onGlobalEvent
 import com.huanchengfly.tieba.post.arch.pageViewModel
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
+import com.huanchengfly.tieba.post.ui.common.theme.compose.subtleDivider
 import com.huanchengfly.tieba.post.ui.common.windowsizeclass.WindowWidthSizeClass
 import com.huanchengfly.tieba.post.ui.models.ThreadItemData
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
@@ -146,21 +150,29 @@ private fun TopThreadItem(
     Row(
         modifier = modifier
             .debounceClickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Chip(
+        Text(
             text = type,
-            shape = RoundedCornerShape(3.dp)
+            color = ExtendedTheme.colors.accent,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier
+                .clip(RoundedCornerShape(6.dp))
+                .background(ExtendedTheme.colors.accent.copy(alpha = if (ExtendedTheme.colors.isNightMode) 0.18f else 0.11f))
+                .padding(horizontal = 7.dp, vertical = 3.dp)
         )
         Text(
             text = title,
             style = MaterialTheme.typography.subtitle2,
+            fontWeight = FontWeight.Medium,
+            color = ExtendedTheme.colors.text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
-            fontSize = 15.sp
+            fontSize = 14.5.sp
         )
     }
 }
@@ -242,7 +254,11 @@ private fun ThreadList(
                             if (items[index - 1].thread.get { isTop } == 1) {
                                 Spacer(modifier = Modifier.height(8.dp))
                             }
-                            VerticalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                            VerticalDivider(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                color = ExtendedTheme.colors.subtleDivider,
+                                thickness = 0.5.dp
+                            )
                         }
                         Box(modifier = Modifier.fillMaxWidth()) {
                             FeedCard(

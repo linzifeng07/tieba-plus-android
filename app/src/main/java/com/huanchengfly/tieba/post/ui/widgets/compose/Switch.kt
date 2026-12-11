@@ -1,6 +1,9 @@
 package com.huanchengfly.tieba.post.ui.widgets.compose
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.TweenSpec
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
@@ -12,21 +15,21 @@ import androidx.compose.material.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterialApi::class)
@@ -39,9 +42,8 @@ fun Switch(
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     colors: SwitchColors = SwitchDefaults.colors(),
 ) {
-    val strokeWidth = with(LocalDensity.current) { TrackStrokeWidth.toPx() }
     val gap = with(LocalDensity.current) { Gap.toPx() }
-    val minBound = strokeWidth + gap
+    val minBound = gap
     val maxBound = minBound + with(LocalDensity.current) { ThumbPathLength.toPx() }
     val swipeableState = rememberSwipeableStateFor(checked, onCheckedChange ?: {}, AnimationSpec)
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -93,71 +95,53 @@ private fun BoxScope.SwitchImpl(
     thumbValue: State<Float>,
     interactionSource: InteractionSource
 ) {
-    val interactions = remember { mutableStateListOf<Interaction>() }
-
-    LaunchedEffect(interactionSource) {
-        interactionSource.interactions.collect { interaction ->
-            when (interaction) {
-                is PressInteraction.Press -> interactions.add(interaction)
-                is PressInteraction.Release -> interactions.remove(interaction.press)
-                is PressInteraction.Cancel -> interactions.remove(interaction.press)
-                is DragInteraction.Start -> interactions.add(interaction)
-                is DragInteraction.Stop -> interactions.remove(interaction.start)
-                is DragInteraction.Cancel -> interactions.remove(interaction.start)
-            }
-        }
-    }
-
-    val elevation = 0.dp
-    val trackColor by colors.trackColor(enabled, checked)
+    val targetTrackColor by colors.trackColor(enabled, checked)
+    val trackColor by animateColorAsState(
+        targetValue = targetTrackColor,
+        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+        label = "switchTrackColor"
+    )
     Canvas(Modifier.align(Alignment.Center).fillMaxSize()) {
-        drawTrack(trackColor, TrackWidth.toPx(), TrackStrokeWidth.toPx(), checked)
+        drawTrack(trackColor, TrackWidth.toPx())
     }
-    val thumbColor by colors.thumbColor(enabled, checked)
-    val elevationOverlay = LocalElevationOverlay.current
-    val absoluteElevation = LocalAbsoluteElevation.current + elevation
-    val resolvedThumbColor =
-        if (thumbColor == MaterialTheme.colors.surface && elevationOverlay != null) {
-            elevationOverlay.apply(thumbColor, absoluteElevation)
-        } else {
-            thumbColor
-        }
+    val targetThumbColor by colors.thumbColor(enabled, checked)
+    val thumbColor by animateColorAsState(
+        targetValue = targetThumbColor,
+        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+        label = "switchThumbColor"
+    )
     Spacer(
         Modifier
             .align(Alignment.CenterStart)
             .offset { IntOffset(thumbValue.value.roundToInt(), 0) }
-//            .indication(
-//                interactionSource = interactionSource,
-//                indication = rememberRipple(bounded = false, radius = ThumbRippleRadius)
-//            )
             .requiredSize(ThumbDiameter)
-//            .shadow(elevation, CircleShape, clip = false)
-            .background(resolvedThumbColor, CircleShape)
+            .shadow(elevation = if (enabled) 1.5.dp else 0.dp, shape = CircleShape, clip = false)
+            .background(thumbColor, CircleShape)
     )
 }
 
-private fun DrawScope.drawTrack(trackColor: Color, trackWidth: Float, strokeWidth: Float, fill: Boolean = false) {
-    val strokeRadius = size.height / 2
-    val topY = center.y - size.height / 2 + strokeWidth / 2
+private fun DrawScope.drawTrack(trackColor: Color, trackWidth: Float) {
+    val cornerRadius = size.height / 2f
+    val topY = center.y - size.height / 2f
     drawRoundRect(
         color = trackColor,
-        topLeft = Offset(strokeWidth / 2, topY),
-        size = Size(width = trackWidth - strokeWidth, height = size.height - strokeWidth),
-        cornerRadius = CornerRadius(strokeRadius),
-        style = if (fill) Fill else Stroke(width = strokeWidth, cap = StrokeCap.Round)
+        topLeft = Offset(0f, topY),
+        size = Size(width = trackWidth, height = size.height),
+        cornerRadius = CornerRadius(cornerRadius),
+        style = Fill
     )
 }
 
-internal val TrackWidth = 35.dp
+internal val TrackWidth = 44.dp
 internal val TrackStrokeWidth = 2.dp
-internal val ThumbDiameter = 9.dp
+internal val ThumbDiameter = 18.dp
 
 private val SwitchWidth = TrackWidth
-private val SwitchHeight = 15.dp + TrackStrokeWidth
-private val Gap = (SwitchHeight - TrackStrokeWidth - ThumbDiameter) / 2
-private val ThumbPathLength = TrackWidth - ThumbDiameter - TrackStrokeWidth * 2 - Gap * 2
+private val SwitchHeight = 24.dp
+private val Gap = (SwitchHeight - ThumbDiameter) / 2
+private val ThumbPathLength = TrackWidth - ThumbDiameter - Gap * 2
 
-private val AnimationSpec = TweenSpec<Float>(durationMillis = 100)
+private val AnimationSpec = TweenSpec<Float>(durationMillis = 180, easing = FastOutSlowInEasing)
 
 @Stable
 interface SwitchColors {
@@ -172,30 +156,13 @@ interface SwitchColors {
  * Contains the default values used by [Switch]
  */
 object SwitchDefaults {
-    /**
-     * Creates a [SwitchColors] that represents the different colors used in a [Switch] in
-     * different states.
-     *
-     * @param checkedThumbColor the color used for the thumb when enabled and checked
-     * @param checkedTrackColor the color used for the track when enabled and checked
-     * @param checkedTrackAlpha the alpha applied to [checkedTrackColor] and
-     * [disabledCheckedTrackColor]
-     * @param uncheckedThumbColor the color used for the thumb when enabled and unchecked
-     * @param uncheckedTrackColor the color used for the track when enabled and unchecked
-     * @param uncheckedTrackAlpha the alpha applied to [uncheckedTrackColor] and
-     * [disabledUncheckedTrackColor]
-     * @param disabledCheckedThumbColor the color used for the thumb when disabled and checked
-     * @param disabledCheckedTrackColor the color used for the track when disabled and checked
-     * @param disabledUncheckedThumbColor the color used for the thumb when disabled and unchecked
-     * @param disabledUncheckedTrackColor the color used for the track when disabled and unchecked
-     */
     @Composable
     fun colors(
-        checkedThumbColor: Color = MaterialTheme.colors.onSecondary,
-        checkedTrackColor: Color = MaterialTheme.colors.secondary,
+        checkedThumbColor: Color = Color.White,
+        checkedTrackColor: Color = ExtendedTheme.colors.accent,
         checkedTrackAlpha: Float = 1f,
-        uncheckedThumbColor: Color = MaterialTheme.colors.onBackground,
-        uncheckedTrackColor: Color = MaterialTheme.colors.onBackground,
+        uncheckedThumbColor: Color = Color.White,
+        uncheckedTrackColor: Color = ExtendedTheme.colors.text.copy(alpha = 0.22f),
         uncheckedTrackAlpha: Float = 1f,
         disabledCheckedThumbColor: Color = checkedThumbColor
             .copy(alpha = ContentAlpha.disabled)

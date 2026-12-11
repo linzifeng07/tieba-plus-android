@@ -3,6 +3,7 @@ package com.huanchengfly.tieba.post.ui.page.main.explore.hot
 import android.graphics.Typeface
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -49,7 +51,12 @@ import com.huanchengfly.tieba.post.ui.common.theme.compose.OrangeA700
 import com.huanchengfly.tieba.post.ui.common.theme.compose.RedA700
 import com.huanchengfly.tieba.post.ui.common.theme.compose.White
 import com.huanchengfly.tieba.post.ui.common.theme.compose.Yellow
+import com.huanchengfly.tieba.post.ui.common.theme.compose.cardBorderColor
+import com.huanchengfly.tieba.post.ui.common.theme.compose.contrastingContentColor
+import com.huanchengfly.tieba.post.ui.common.theme.compose.pillSurface
 import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
+import com.huanchengfly.tieba.post.ui.common.theme.compose.subtleCardSurface
+import com.huanchengfly.tieba.post.ui.common.theme.compose.subtleDivider
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
 import com.huanchengfly.tieba.post.ui.page.destinations.ForumPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.HotTopicListPageDestination
@@ -130,17 +137,27 @@ fun HotPage(
                     Container {
                         Box(
                             modifier = Modifier
-                                .padding(bottom = 8.dp)
+                                .padding(top = 12.dp, bottom = 8.dp)
                                 .padding(horizontal = 16.dp)
                         ) { ChipHeader(text = stringResource(id = R.string.hot_topic_rank)) }
                     }
                 }
                 item(key = "TopicList") {
+                    val isNight = ExtendedTheme.colors.isNightMode
                     Container {
                         VerticalGrid(
                             column = 2,
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                            modifier = Modifier
+                                .padding(horizontal = 16.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(ExtendedTheme.colors.subtleCardSurface)
+                                .border(
+                                    width = 0.5.dp,
+                                    color = ExtendedTheme.colors.cardBorderColor,
+                                    shape = RoundedCornerShape(16.dp)
+                                )
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             itemsIndexed(
                                 items = topicList,
@@ -148,28 +165,30 @@ fun HotPage(
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    modifier = Modifier.padding(vertical = 8.dp)
-                                        .debounceClickable(onClick =  {
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .debounceClickable(onClick = {
                                             navigator.navigate(TopicDetailPageDestination(item.get { topicId }, item.get { topicName }))
                                         })
+                                        .padding(vertical = 7.dp)
                                 ) {
                                     Text(
                                         text = "${index + 1}",
                                         fontWeight = FontWeight.Bold,
                                         color = when (index) {
-                                            0 -> RedA700
-                                            1 -> OrangeA700
-                                            2 -> Yellow
-                                            else -> MaterialTheme.colors.onBackground.copy(
-                                                ContentAlpha.medium
-                                            )
+                                            0 -> if (isNight) Color(0xFFF87171) else Color(0xFFEF4444)
+                                            1 -> if (isNight) Color(0xFFFB923C) else Color(0xFFF97316)
+                                            2 -> if (isNight) Color(0xFFFBBF24) else Color(0xFFD97706)
+                                            else -> ExtendedTheme.colors.textSecondary
                                         },
                                         fontFamily = bebasFontFamily,
                                         modifier = Modifier
-                                            .padding(bottom = 2.dp)
+                                            .padding(bottom = 1.dp)
                                     )
                                     Text(
                                         text = item.get { topicName },
+                                        fontSize = 13.5.sp,
+                                        color = ExtendedTheme.colors.text,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
@@ -178,40 +197,44 @@ fun HotPage(
                                         2 -> Text(
                                             text = stringResource(id = R.string.topic_tag_hot),
                                             fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
                                             color = White,
                                             modifier = Modifier
-                                                .clip(RoundedCornerShape(4.dp))
-                                                .background(RedA700)
-                                                .padding(vertical = 2.dp, horizontal = 4.dp)
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .background(Color(0xFFEF4444))
+                                                .padding(vertical = 2.dp, horizontal = 5.dp)
                                         )
 
                                         1 -> Text(
                                             text = stringResource(id = R.string.topic_tag_new),
                                             fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
                                             color = White,
                                             modifier = Modifier
-                                                .clip(RoundedCornerShape(4.dp))
-                                                .background(OrangeA700)
-                                                .padding(vertical = 2.dp, horizontal = 4.dp)
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .background(Color(0xFFF97316))
+                                                .padding(vertical = 2.dp, horizontal = 5.dp)
                                         )
                                     }
                                 }
                             }
                             item {
-                                ProvideContentColor(color = ExtendedTheme.colors.primary) {
+                                ProvideContentColor(color = ExtendedTheme.colors.accent) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .debounceClickable( onClick =  {
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .debounceClickable(onClick = {
                                                 navigator.navigate(HotTopicListPageDestination)
                                             })
-                                            .padding(vertical = 8.dp)
+                                            .padding(vertical = 7.dp)
                                     ) {
                                         Text(
                                             text = stringResource(id = R.string.tip_more_topic),
-                                            fontWeight = FontWeight.Bold
+                                            fontSize = 13.5.sp,
+                                            fontWeight = FontWeight.SemiBold
                                         )
                                         Icon(
                                             imageVector = Icons.Rounded.KeyboardArrowRight,
@@ -228,9 +251,10 @@ fun HotPage(
                     Container {
                         VerticalDivider(
                             modifier = Modifier
-                                .padding(top = 16.dp, bottom = 8.dp)
+                                .padding(top = 14.dp, bottom = 6.dp)
                                 .padding(horizontal = 16.dp),
-                            thickness = 2.dp
+                            color = ExtendedTheme.colors.subtleDivider,
+                            thickness = 0.5.dp
                         )
                     }
                 }
@@ -299,7 +323,8 @@ fun HotPage(
                         key = { _, item -> "Thread_${item.get { threadId }}" }
                     ) { index, item ->
                         Container {
-                            Box(modifier = Modifier.fillMaxWidth()) {
+                            Column {
+                                Box(modifier = Modifier.fillMaxWidth()) {
                                 FeedCard(
                                     item = item,
                                     onClick = {
@@ -349,21 +374,21 @@ fun HotPage(
                                 ) {
                                     Column(
                                         horizontalAlignment = Alignment.End,
-                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
+                                        val isNight = ExtendedTheme.colors.isNightMode
                                         val color = when (index) {
-                                            0 -> RedA700
-                                            1 -> OrangeA700
-                                            2 -> Yellow
-                                            else -> MaterialTheme.colors.onBackground.copy(
-                                                ContentAlpha.medium
-                                            )
+                                            0 -> if (isNight) Color(0xFFF87171) else Color(0xFFEF4444)
+                                            1 -> if (isNight) Color(0xFFFB923C) else Color(0xFFF97316)
+                                            2 -> if (isNight) Color(0xFFFBBF24) else Color(0xFFD97706)
+                                            else -> ExtendedTheme.colors.textSecondary
                                         }
                                         Text(
                                             text = "${index + 1}",
                                             color = color,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 16.sp
+                                            fontFamily = bebasFontFamily,
+                                            fontSize = 18.sp
                                         )
                                         Text(
                                             text = stringResource(
@@ -379,6 +404,14 @@ fun HotPage(
                                     threadId = item.get { id },
                                     modifier = Modifier.matchParentSize(),
                                 )
+                            }
+                                if (index < threadList.size - 1) {
+                                    VerticalDivider(
+                                        modifier = Modifier.padding(horizontal = 16.dp),
+                                        color = ExtendedTheme.colors.subtleDivider,
+                                        thickness = 0.5.dp
+                                    )
+                                }
                             }
                         }
 //                        ThreadListItem(
@@ -452,8 +485,15 @@ private fun ThreadListTab(
     selected: Boolean,
     onSelected: () -> Unit
 ) {
-    val textColor by animateColorAsState(targetValue = if (selected) ExtendedTheme.colors.onAccent else ExtendedTheme.colors.onChip)
-    val backgroundColor by animateColorAsState(targetValue = if (selected) ExtendedTheme.colors.primary else ExtendedTheme.colors.chip)
+    val activeBg = ExtendedTheme.colors.accent
+    val textColor by animateColorAsState(
+        targetValue = if (selected) activeBg.contrastingContentColor() else ExtendedTheme.colors.textSecondary,
+        label = "hotTabTextColor"
+    )
+    val backgroundColor by animateColorAsState(
+        targetValue = if (selected) activeBg else ExtendedTheme.colors.pillSurface,
+        label = "hotTabBgColor"
+    )
     Text(
         text = text,
         textAlign = TextAlign.Center,
@@ -464,9 +504,9 @@ private fun ThreadListTab(
             .clip(RoundedCornerShape(100))
             .background(backgroundColor)
             .debounceClickable(onClick = onSelected)
-            .padding(vertical = 4.dp),
+            .padding(vertical = 6.dp),
         fontSize = 12.sp,
-        fontWeight = FontWeight.Bold
+        fontWeight = FontWeight.SemiBold
     )
 }
 
@@ -477,15 +517,16 @@ private fun ChipHeader(
     invert: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val activeBg = ExtendedTheme.colors.accent
     Text(
-        color = if (invert) MaterialTheme.colors.onSecondary else ExtendedTheme.colors.onChip,
+        color = if (invert) activeBg.contrastingContentColor() else ExtendedTheme.colors.textSecondary,
         fontSize = 12.sp,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.SemiBold,
         text = text,
         modifier = Modifier
             .clip(RoundedCornerShape(100))
             .then(modifier)
-            .background(color = if (invert) MaterialTheme.colors.secondary else ExtendedTheme.colors.chip)
-            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .background(color = if (invert) activeBg else ExtendedTheme.colors.pillSurface)
+            .padding(horizontal = 12.dp, vertical = 5.dp)
     )
 }

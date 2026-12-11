@@ -43,6 +43,7 @@ import com.huanchengfly.tieba.post.arch.onGlobalEvent
 import com.huanchengfly.tieba.post.rememberPreferenceAsState
 import com.huanchengfly.tieba.post.toastShort
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
+import com.huanchengfly.tieba.post.ui.common.theme.compose.subtleDivider
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
 import com.huanchengfly.tieba.post.ui.page.destinations.SearchPageDestination
 import com.huanchengfly.tieba.post.ui.page.main.explore.concern.ConcernPage
@@ -56,6 +57,7 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.SplitModeToggleChip
 import com.huanchengfly.tieba.post.ui.widgets.compose.SplitThreadTarget
 import com.huanchengfly.tieba.post.ui.widgets.compose.TabRow
 import com.huanchengfly.tieba.post.ui.widgets.compose.Toolbar
+import com.huanchengfly.tieba.post.ui.widgets.compose.VerticalDivider
 import com.huanchengfly.tieba.post.ui.widgets.compose.WideScreenSplitDefaults
 import com.huanchengfly.tieba.post.ui.widgets.compose.WideScreenSplitLayout
 import com.huanchengfly.tieba.post.ui.widgets.compose.accountNavIconIfCompact
@@ -86,20 +88,23 @@ private fun ColumnScope.ExplorePageTab(
         indicator = { tabPositions ->
             PagerTabIndicator(
                 pagerState = pagerState,
-                tabPositions = tabPositions
+                tabPositions = tabPositions,
+                color = ExtendedTheme.colors.onTopBarActive
             )
         },
         divider = {},
         backgroundColor = Color.Transparent,
-        contentColor = ExtendedTheme.colors.onTopBar,
+        contentColor = ExtendedTheme.colors.onTopBarActive,
         modifier = Modifier
             .align(Alignment.CenterHorizontally)
-            .width(76.dp * pages.size),
+            .width(80.dp * pages.size),
     ) {
         pages.fastForEachIndexed { index, item ->
             Tab(
                 text = { item.name(pagerState.currentPage == index) },
                 selected = pagerState.currentPage == index,
+                selectedContentColor = ExtendedTheme.colors.onTopBarActive,
+                unselectedContentColor = ExtendedTheme.colors.onTopBarSecondary,
                 onClick = {
                     coroutineScope.launch {
                         if (pagerState.currentPage == index) {
@@ -112,6 +117,10 @@ private fun ColumnScope.ExplorePageTab(
             )
         }
     }
+    VerticalDivider(
+        color = ExtendedTheme.colors.subtleDivider,
+        thickness = 0.5.dp
+    )
 }
 
 @Composable
@@ -120,8 +129,9 @@ private fun TabText(
     selected: Boolean
 ) {
     val style = MaterialTheme.typography.button.copy(
-        letterSpacing = 0.75.sp,
-        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+        fontSize = 14.sp,
+        letterSpacing = 0.4.sp,
+        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
         textAlign = TextAlign.Center
     )
     Text(text = text, style = style)

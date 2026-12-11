@@ -33,12 +33,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.huanchengfly.tieba.post.R
 import com.huanchengfly.tieba.post.im.TiebaIMClient
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
+import com.huanchengfly.tieba.post.ui.common.theme.compose.subtleDivider
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
 import com.huanchengfly.tieba.post.ui.page.ProvideNavigator
 import com.huanchengfly.tieba.post.ui.page.destinations.SearchPageDestination
@@ -53,6 +55,7 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.PagerTabIndicator
 import com.huanchengfly.tieba.post.ui.widgets.compose.TabRow
 import com.huanchengfly.tieba.post.ui.widgets.compose.TitleCentredToolbar
 import com.huanchengfly.tieba.post.ui.widgets.compose.Toolbar
+import com.huanchengfly.tieba.post.ui.widgets.compose.VerticalDivider
 import com.huanchengfly.tieba.post.ui.widgets.compose.accountNavIconIfCompact
 import com.ramcosta.composedestinations.annotation.DeepLink
 import com.ramcosta.composedestinations.annotation.Destination
@@ -66,12 +69,14 @@ private const val DOUBLE_TAP_WINDOW_MS = 380L
 @Composable
 private fun NotificationTabTitle(
     title: String,
+    selected: Boolean,
     showBadge: Boolean,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = title,
-            fontSize = 13.sp,
+            fontSize = 13.5.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -198,26 +203,35 @@ private fun NotificationsContent(
             indicator = { tabPositions ->
                 PagerTabIndicator(
                     pagerState = pagerState,
-                    tabPositions = tabPositions
+                    tabPositions = tabPositions,
+                    color = ExtendedTheme.colors.onTopBarActive
                 )
             },
             divider = {},
             backgroundColor = Color.Transparent,
-            contentColor = ExtendedTheme.colors.onTopBar,
+            contentColor = ExtendedTheme.colors.onTopBarActive,
         ) {
             pages.forEachIndexed { index, pair ->
+                val isSelected = pagerState.currentPage == index
                 Tab(
                     text = {
                         NotificationTabTitle(
                             title = pair.first,
+                            selected = isSelected,
                             showBadge = unreadSummary.hasUnread(index),
                         )
                     },
-                    selected = pagerState.currentPage == index,
+                    selected = isSelected,
+                    selectedContentColor = ExtendedTheme.colors.onTopBarActive,
+                    unselectedContentColor = ExtendedTheme.colors.onTopBarSecondary,
                     onClick = { handleTabClick(index) },
                 )
             }
         }
+        VerticalDivider(
+            color = ExtendedTheme.colors.subtleDivider,
+            thickness = 0.5.dp
+        )
     }
 
     if (asStandalone) {

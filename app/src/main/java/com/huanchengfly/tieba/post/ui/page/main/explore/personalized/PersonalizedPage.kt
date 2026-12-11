@@ -58,6 +58,7 @@ import com.huanchengfly.tieba.post.arch.onGlobalEvent
 import com.huanchengfly.tieba.post.arch.pageViewModel
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
+import com.huanchengfly.tieba.post.ui.common.theme.compose.subtleDivider
 import com.huanchengfly.tieba.post.ui.models.ThreadItemData
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
 import com.huanchengfly.tieba.post.ui.page.destinations.ForumPageDestination
@@ -392,7 +393,8 @@ private fun FeedList(
                                 if (showDivider) {
                                     VerticalDivider(
                                         modifier = Modifier.padding(horizontal = 16.dp),
-                                        thickness = 2.dp
+                                        color = ExtendedTheme.colors.subtleDivider,
+                                        thickness = 0.5.dp
                                     )
                                 }
                             }

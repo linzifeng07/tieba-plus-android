@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.page.im
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -57,7 +58,9 @@ import com.huanchengfly.tieba.post.im.TiebaIMClient
 import com.huanchengfly.tieba.post.im.TiebaIMConnectionState
 import com.huanchengfly.tieba.post.toastShort
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
+import com.huanchengfly.tieba.post.ui.common.theme.compose.cardBorderColor
 import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
+import com.huanchengfly.tieba.post.ui.common.theme.compose.subtleCardSurface
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
 import com.huanchengfly.tieba.post.ui.page.destinations.ChatPageDestination
 import com.huanchengfly.tieba.post.ui.widgets.compose.Avatar
@@ -282,12 +285,13 @@ fun DMListPage(
                         key = { "${it.ownerUid}_${it.peerUid}" },
                     ) { conv ->
                         Surface(
-                            color = ExtendedTheme.colors.card,
-                            shape = RoundedCornerShape(14.dp),
+                            color = ExtendedTheme.colors.subtleCardSurface,
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(0.5.dp, ExtendedTheme.colors.cardBorderColor),
                             elevation = 0.dp,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(16.dp))
                                 .combinedClickable(
                                     onClick = {
                                         navigator.navigate(

@@ -559,4 +559,16 @@
     <string name="release_to_load_latest_posts">松开加载最新回复</string>
     <string name="pull_to_load_latest_posts">继续上拉加载最新回复</string>
     <string name="settings_home_page_show_history_forum">首页显示最近逛的吧</string>
+    <string name="settings_group_appearance">外观与主题</string>
+    <string name="settings_group_home_layout">首页与布局</string>
+    <string name="settings_forum_single_summary">窄屏以单列展示关注的吧，宽屏自动适配多列网格</string>
+    <string name="settings_home_forum_level_display">首页贴吧等级显示</string>
+    <string name="home_forum_level_show">始终显示（双列置于吧名下方）</string>
+    <string name="home_forum_level_hide_in_grid">双列 / 多列时隐藏（释放吧名空间）</string>
+    <string name="home_forum_level_hide_all">始终隐藏</string>
+    <string name="settings_home_forum_grid_show_avatar">首页双列显示吧头像</string>
+    <string name="summary_home_forum_grid_show_avatar_on">双列卡片展示贴吧头像，视觉更直观</string>
+    <string name="summary_home_forum_grid_show_avatar_off">双列隐藏头像以最大化吧名显示空间</string>
+    <string name="title_switch_list_grid">切换多列网格</string>
+    <string name="home_forum_count">%1$d</string>
 </resources>

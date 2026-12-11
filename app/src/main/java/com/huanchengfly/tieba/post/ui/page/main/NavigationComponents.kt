@@ -1,9 +1,14 @@
 package com.huanchengfly.tieba.post.ui.page.main
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.graphics.ExperimentalAnimationGraphicsApi
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,20 +28,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.BottomNavigation
-import androidx.compose.material.BottomNavigationItem
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.Icon
 import androidx.compose.material.LocalContentColor
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.NavigationRail
-import androidx.compose.material.NavigationRailItem
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +53,7 @@ import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
@@ -57,6 +62,8 @@ import com.huanchengfly.tieba.post.R
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedColors
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.theme.compose.White
+import com.huanchengfly.tieba.post.ui.common.theme.compose.navBarIndicator
+import com.huanchengfly.tieba.post.ui.common.theme.compose.subtleDivider
 import com.huanchengfly.tieba.post.ui.utils.MainNavigationContentPosition
 import com.huanchengfly.tieba.post.ui.widgets.compose.AccountNavIcon
 import com.huanchengfly.tieba.post.ui.widgets.compose.Avatar
@@ -82,7 +89,7 @@ fun PermanentNavigationDrawer(
     }
 }
 
-private val ActiveIndicatorHeight = 56.dp
+private val ActiveIndicatorHeight = 52.dp
 private val ActiveIndicatorWidth = 240.dp
 
 @OptIn(ExperimentalMaterialApi::class)
@@ -94,11 +101,11 @@ fun NavigationDrawerItem(
     modifier: Modifier = Modifier,
     icon: (@Composable () -> Unit)? = null,
     badge: (@Composable () -> Unit)? = null,
-    shape: Shape = MaterialTheme.shapes.medium,
+    shape: Shape = RoundedCornerShape(100),
     backgroundColor: Color = Color.Transparent,
-    selectedBackgroundColor: Color = MaterialTheme.colors.primary.copy(0.25f),
-    itemColor: Color = MaterialTheme.colors.onSurface,
-    selectedItemColor: Color = MaterialTheme.colors.primary,
+    selectedBackgroundColor: Color = ExtendedTheme.colors.navBarIndicator,
+    itemColor: Color = ExtendedTheme.colors.textSecondary,
+    selectedItemColor: Color = ExtendedTheme.colors.accent,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
 ) {
     Surface(
@@ -292,54 +299,104 @@ fun NavigationRail(
     navigationItems: ImmutableList<NavigationItem>,
     navigationContentPosition: MainNavigationContentPosition
 ) {
-    NavigationRail(
-        backgroundColor = ExtendedTheme.colors.bottomBar,
-        contentColor = ExtendedTheme.colors.unselected,
-        modifier = Modifier
-            .fillMaxHeight()
-            .statusBarsPadding(),
-        elevation = 0.dp,
-        header = {
-            AccountNavIcon(spacer = false)
-        }
-    ) {
-        Column(
-            modifier = Modifier.fillMaxHeight(),
-            verticalArrangement = if (navigationContentPosition == MainNavigationContentPosition.TOP) Arrangement.Top else Arrangement.Center
+    Row(modifier = Modifier.fillMaxHeight()) {
+        NavigationRail(
+            backgroundColor = ExtendedTheme.colors.bottomBar,
+            contentColor = ExtendedTheme.colors.unselected,
+            modifier = Modifier
+                .fillMaxHeight()
+                .statusBarsPadding(),
+            elevation = 0.dp,
+            header = {
+                AccountNavIcon(spacer = false)
+            }
         ) {
-            navigationItems.forEachIndexed { index, navigationItem ->
-                NavigationRailItem(
-                    selected = index == currentPosition,
-                    onClick = {
-                        if (index == currentPosition) {
-                            onReselected(index)
-                        } else {
-                            onChangePosition(index)
-                        }
-                    },
-                    icon = {
-                        Box {
-                            Icon(
-                                painter = rememberAnimatedVectorPainter(
-                                    animatedImageVector = navigationItem.icon(),
-                                    atEnd = index == currentPosition
-                                ),
-                                contentDescription = navigationItem.title(index == currentPosition),
-                                modifier = Modifier.size(22.dp),
-                            )
-                            if (navigationItem.badge) {
-                                NavigationUnreadBadge(
-                                    text = navigationItem.badgeText,
+            Column(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .padding(horizontal = 8.dp),
+                verticalArrangement = if (navigationContentPosition == MainNavigationContentPosition.TOP) Arrangement.spacedBy(8.dp, Alignment.Top) else Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                navigationItems.forEachIndexed { index, navigationItem ->
+                    val selected = index == currentPosition
+                    val tint by animateColorAsState(
+                        targetValue = if (selected) ExtendedTheme.colors.accent else ExtendedTheme.colors.unselected,
+                        animationSpec = tween(durationMillis = 180),
+                        label = "railTint"
+                    )
+                    val pillWidth by animateDpAsState(
+                        targetValue = if (selected) 52.dp else 0.dp,
+                        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+                        label = "railPillWidth"
+                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) {
+                                if (selected) {
+                                    onReselected(index)
+                                } else {
+                                    onChangePosition(index)
+                                }
+                            }
+                            .padding(vertical = 4.dp)
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.size(width = 52.dp, height = 30.dp)
+                        ) {
+                            if (pillWidth > 0.dp) {
+                                Box(
                                     modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .offset(x = 6.dp, y = (-4).dp),
+                                        .size(width = pillWidth, height = 30.dp)
+                                        .clip(RoundedCornerShape(100))
+                                        .background(ExtendedTheme.colors.navBarIndicator)
                                 )
                             }
+                            Box {
+                                Icon(
+                                    painter = rememberAnimatedVectorPainter(
+                                        animatedImageVector = navigationItem.icon(),
+                                        atEnd = selected
+                                    ),
+                                    contentDescription = navigationItem.title(selected),
+                                    tint = tint,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                                if (navigationItem.badge) {
+                                    NavigationUnreadBadge(
+                                        text = navigationItem.badgeText,
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .offset(x = 7.dp, y = (-5).dp),
+                                    )
+                                }
+                            }
                         }
+                        Text(
+                            text = navigationItem.title(selected),
+                            color = tint,
+                            fontSize = 10.5.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
-                )
+                }
             }
         }
+        Spacer(
+            modifier = Modifier
+                .fillMaxHeight()
+                .width(0.5.dp)
+                .background(ExtendedTheme.colors.subtleDivider)
+        )
     }
 }
 
@@ -347,14 +404,12 @@ fun NavigationRail(
 fun BottomNavigationDivider(
     themeColors: ExtendedColors = ExtendedTheme.colors
 ) {
-    if (!themeColors.isNightMode) {
-        Spacer(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.5.dp)
-                .background(themeColors.divider)
-        )
-    }
+    Spacer(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(0.5.dp)
+            .background(themeColors.subtleDivider)
+    )
 }
 
 @OptIn(ExperimentalAnimationGraphicsApi::class)
@@ -366,47 +421,95 @@ fun BottomNavigation(
     navigationItems: ImmutableList<NavigationItem>,
     themeColors: ExtendedColors = ExtendedTheme.colors
 ) {
-    Column(modifier = Modifier.navigationBarsPadding()) {
-        BottomNavigationDivider(themeColors)
-        BottomNavigation(
-            backgroundColor = themeColors.bottomBar,
-            elevation = 0.dp,
-        ) {
-            navigationItems.fastForEachIndexed { index, navigationItem ->
-                BottomNavigationItem(
-                    selected = index == currentPosition,
-                    onClick = {
-                        if (index == currentPosition) {
-                            onReselected(index)
-                        } else {
-                            onChangePosition(index)
-                        }
-                        navigationItem.onClick?.invoke()
-                    },
-                    icon = {
-                        Box {
-                            Icon(
-                                painter = rememberAnimatedVectorPainter(
-                                    animatedImageVector = navigationItem.icon(),
-                                    atEnd = index == currentPosition
-                                ),
-                                contentDescription = navigationItem.title(index == currentPosition),
-                                modifier = Modifier.size(24.dp),
+    Surface(
+        color = themeColors.bottomBar,
+        elevation = 0.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.navigationBarsPadding()) {
+            BottomNavigationDivider(themeColors)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(60.dp)
+                    .padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                navigationItems.fastForEachIndexed { index, navigationItem ->
+                    val selected = index == currentPosition
+                    val contentColor by animateColorAsState(
+                        targetValue = if (selected) themeColors.accent else themeColors.unselected,
+                        animationSpec = tween(durationMillis = 180),
+                        label = "bottomNavColor"
+                    )
+                    val indicatorWidth by animateDpAsState(
+                        targetValue = if (selected) 56.dp else 0.dp,
+                        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+                        label = "bottomNavIndicatorWidth"
+                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = {
+                                    if (selected) {
+                                        onReselected(index)
+                                    } else {
+                                        onChangePosition(index)
+                                    }
+                                    navigationItem.onClick?.invoke()
+                                }
                             )
-                            if (navigationItem.badge) {
-                                NavigationUnreadBadge(
-                                    text = navigationItem.badgeText,
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.size(width = 56.dp, height = 30.dp)
+                        ) {
+                            if (indicatorWidth > 0.dp) {
+                                Box(
                                     modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .offset(x = 6.dp, y = (-4).dp),
+                                        .size(width = indicatorWidth, height = 30.dp)
+                                        .clip(RoundedCornerShape(100))
+                                        .background(themeColors.navBarIndicator)
                                 )
                             }
+                            Box {
+                                Icon(
+                                    painter = rememberAnimatedVectorPainter(
+                                        animatedImageVector = navigationItem.icon(),
+                                        atEnd = selected
+                                    ),
+                                    contentDescription = navigationItem.title(selected),
+                                    tint = contentColor,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                                if (navigationItem.badge) {
+                                    NavigationUnreadBadge(
+                                        text = navigationItem.badgeText,
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .offset(x = 7.dp, y = (-5).dp),
+                                    )
+                                }
+                            }
                         }
-                    },
-                    selectedContentColor = MaterialTheme.colors.secondary,
-                    unselectedContentColor = themeColors.unselected,
-                    alwaysShowLabel = false
-                )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = navigationItem.title(selected),
+                            color = contentColor,
+                            fontSize = 10.5.sp,
+                            lineHeight = 12.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
         }
     }

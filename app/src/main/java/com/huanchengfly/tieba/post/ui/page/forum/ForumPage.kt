@@ -6,6 +6,7 @@ import android.graphics.Typeface
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -104,6 +105,8 @@ import com.huanchengfly.tieba.post.models.database.History
 import com.huanchengfly.tieba.post.rememberPreferenceAsState
 import com.huanchengfly.tieba.post.toastShort
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
+import com.huanchengfly.tieba.post.ui.common.theme.compose.cardBorderColor
+import com.huanchengfly.tieba.post.ui.common.theme.compose.contrastingContentColor
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
 import com.huanchengfly.tieba.post.ui.page.ProvideNavigator
 import com.huanchengfly.tieba.post.ui.page.destinations.ForumDetailPageDestination
@@ -240,7 +243,12 @@ private fun ForumHeader(
             Avatar(
                 data = forum.avatar,
                 size = Sizes.Large,
-                contentDescription = null
+                contentDescription = null,
+                modifier = Modifier.border(
+                    width = 0.5.dp,
+                    color = ExtendedTheme.colors.cardBorderColor,
+                    shape = CircleShape
+                )
             )
             Column(
                 modifier = Modifier.weight(1f),
@@ -258,14 +266,10 @@ private fun ForumHeader(
                     Text(
                         text = stringResource(id = R.string.title_forum, forum.name),
                         style = MaterialTheme.typography.h6,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-//                    Icon(
-//                        imageVector = Icons.Rounded.KeyboardArrowRight,
-//                        contentDescription = null,
-//                        modifier = Modifier.size(16.dp)
-//                    )
                 }
                 AnimatedVisibility(visible = forum.is_like == 1) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -279,9 +283,9 @@ private fun ForumHeader(
                             ),
                             modifier = Modifier
                                 .clip(RoundedCornerShape(100))
-                                .height(8.dp),
-                            color = ExtendedTheme.colors.primary,
-                            backgroundColor = ExtendedTheme.colors.primary.copy(alpha = 0.25f)
+                                .height(6.dp),
+                            color = ExtendedTheme.colors.accent,
+                            backgroundColor = ExtendedTheme.colors.accent.copy(alpha = 0.18f)
                         )
                         Text(
                             text = stringResource(
@@ -291,7 +295,7 @@ private fun ForumHeader(
                             ),
                             style = MaterialTheme.typography.caption,
                             color = ExtendedTheme.colors.textSecondary,
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                         )
                     }
                 }
@@ -299,15 +303,16 @@ private fun ForumHeader(
             val btnEnabled =
                 (forum.is_like != 1) || (forum.sign_in_info?.user_info?.is_sign_in != 1)
             if (LocalAccount.current != null) {
+                val btnBg = ExtendedTheme.colors.accent
                 Button(
                     onClick = onBtnClick,
                     elevation = null,
                     shape = RoundedCornerShape(100),
                     colors = ButtonDefaults.buttonColors(
-                        backgroundColor = ExtendedTheme.colors.primary,
-                        contentColor = ExtendedTheme.colors.onAccent
+                        backgroundColor = btnBg,
+                        contentColor = btnBg.contrastingContentColor()
                     ),
-                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 6.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 7.dp),
                     enabled = btnEnabled
                 ) {
                     val text = when {

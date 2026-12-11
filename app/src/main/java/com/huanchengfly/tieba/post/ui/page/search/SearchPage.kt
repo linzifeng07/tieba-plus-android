@@ -4,6 +4,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -71,6 +72,9 @@ import com.huanchengfly.tieba.post.arch.pageViewModel
 import com.huanchengfly.tieba.post.models.database.SearchHistory
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.theme.compose.TiebaLiteTheme
+import com.huanchengfly.tieba.post.ui.common.theme.compose.cardBorderColor
+import com.huanchengfly.tieba.post.ui.common.theme.compose.pillSurface
+import com.huanchengfly.tieba.post.ui.common.theme.compose.subtleDivider
 import com.huanchengfly.tieba.post.ui.page.ProvideNavigator
 import com.huanchengfly.tieba.post.ui.page.destinations.SearchPageDestination
 import com.huanchengfly.tieba.post.ui.page.search.forum.SearchForumPage
@@ -88,6 +92,7 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.SearchBox
 import com.huanchengfly.tieba.post.ui.widgets.compose.TabClickMenu
 import com.huanchengfly.tieba.post.ui.widgets.compose.TabRow
 import com.huanchengfly.tieba.post.ui.widgets.compose.TopAppBarContainer
+import com.huanchengfly.tieba.post.ui.widgets.compose.VerticalDivider
 import com.huanchengfly.tieba.post.ui.widgets.compose.debounceClickable
 import com.huanchengfly.tieba.post.ui.widgets.compose.picker.ListSinglePicker
 import com.ramcosta.composedestinations.annotation.DeepLink
@@ -385,15 +390,16 @@ private fun ColumnScope.SearchTabRow(
         indicator = { tabPositions ->
             PagerTabIndicator(
                 pagerState = pagerState,
-                tabPositions = tabPositions
+                tabPositions = tabPositions,
+                color = ExtendedTheme.colors.onTopBarActive
             )
         },
         divider = {},
         backgroundColor = Color.Transparent,
-        contentColor = ExtendedTheme.colors.onTopBar,
+        contentColor = ExtendedTheme.colors.onTopBarActive,
         modifier = Modifier
             .align(Alignment.CenterHorizontally)
-            .width(76.dp * pages.size),
+            .width(80.dp * pages.size),
     ) {
         pages.fastForEachIndexed { index, item ->
             val tabTextStyle =
@@ -432,6 +438,8 @@ private fun ColumnScope.SearchTabRow(
                         }
                     },
                     selected = pagerState.currentPage == index,
+                    selectedContentColor = ExtendedTheme.colors.onTopBarActive,
+                    unselectedContentColor = ExtendedTheme.colors.onTopBarSecondary,
                     onClick = {
                         coroutineScope.launch {
                             pagerState.animateScrollToPage(index)
@@ -441,6 +449,10 @@ private fun ColumnScope.SearchTabRow(
             }
         }
     }
+    VerticalDivider(
+        color = ExtendedTheme.colors.subtleDivider,
+        thickness = 0.5.dp
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
@@ -500,11 +512,18 @@ private fun SearchHistoryList(
                             onClick = { onSearchHistoryClick(searchHistory) },
                             onLongClick = { onDelete(searchHistory) }
                         )
-                        .background(ExtendedTheme.colors.chip)
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .background(ExtendedTheme.colors.pillSurface)
+                        .border(
+                            width = 0.5.dp,
+                            color = ExtendedTheme.colors.cardBorderColor,
+                            shape = RoundedCornerShape(100)
+                        )
+                        .padding(horizontal = 14.dp, vertical = 7.dp)
                 ) {
                     Text(
-                        text = searchHistory.content
+                        text = searchHistory.content,
+                        fontSize = 13.5.sp,
+                        color = ExtendedTheme.colors.text
                     )
                 }
             }
@@ -590,7 +609,7 @@ private fun SearchTopBar(
                 )
             }
         },
-        shape = RoundedCornerShape(6.dp)
+        shape = RoundedCornerShape(100)
     )
 }
 

@@ -1,6 +1,7 @@
 package com.huanchengfly.tieba.post.ui.page.main.notifications.list
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,7 +38,10 @@ import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.pageViewModel
 import com.huanchengfly.tieba.post.toastShort
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
+import com.huanchengfly.tieba.post.ui.common.theme.compose.cardBorderColor
 import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
+import com.huanchengfly.tieba.post.ui.common.theme.compose.subtleCardSurface
+import com.huanchengfly.tieba.post.ui.common.theme.compose.subtleDivider
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
 import com.huanchengfly.tieba.post.ui.page.destinations.SubPostsPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.ThreadPageDestination
@@ -53,6 +57,7 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.LoadMoreLayout
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyLazyColumn
 import com.huanchengfly.tieba.post.ui.widgets.compose.Sizes
 import com.huanchengfly.tieba.post.ui.widgets.compose.UserHeader
+import com.huanchengfly.tieba.post.ui.widgets.compose.VerticalDivider
 import com.huanchengfly.tieba.post.ui.widgets.compose.debounceClickable
 import com.huanchengfly.tieba.post.utils.DateTimeUtils
 import com.huanchengfly.tieba.post.utils.StringUtil
@@ -206,7 +211,8 @@ fun NotificationsListPage(
                 ) { item ->
                     val info = item.info
                     Container {
-                        BlockableContent(
+                        Column {
+                            BlockableContent(
                             blocked = item.blocked,
                             blockedTip = {
                                 BlockTip {
@@ -287,20 +293,31 @@ fun NotificationsListPage(
                                         text = quoteText,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clip(RoundedCornerShape(6.dp))
+                                            .clip(RoundedCornerShape(10.dp))
                                             .debounceClickable(onClick = {
                                                 openMessageTarget(item, useQuotePid = true)
                                             })
                                             .background(
-                                                ExtendedTheme.colors.chip,
-                                                RoundedCornerShape(6.dp)
+                                                ExtendedTheme.colors.subtleCardSurface,
+                                                RoundedCornerShape(10.dp)
                                             )
-                                            .padding(8.dp),
-                                        color = ExtendedTheme.colors.onChip,
-                                        fontSize = 12.sp,
+                                            .border(
+                                                width = 0.5.dp,
+                                                color = ExtendedTheme.colors.cardBorderColor,
+                                                shape = RoundedCornerShape(10.dp)
+                                            )
+                                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                                        color = ExtendedTheme.colors.textSecondary,
+                                        fontSize = 12.5.sp,
                                     )
                                 }
                             }
+                        }
+                            VerticalDivider(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                color = ExtendedTheme.colors.subtleDivider,
+                                thickness = 0.5.dp
+                            )
                         }
                     }
                 }

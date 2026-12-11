@@ -29,6 +29,12 @@ import kotlin.reflect.KProperty
 
 open class AppPreferencesUtils private constructor(ctx: Context) {
     companion object {
+        const val KEY_HOME_FORUM_LEVEL_DISPLAY = "home_forum_level_display"
+        const val KEY_HOME_FORUM_GRID_SHOW_AVATAR = "home_forum_grid_show_avatar"
+        const val HOME_FORUM_LEVEL_SHOW = "show"
+        const val HOME_FORUM_LEVEL_HIDE_IN_GRID = "hide_in_grid"
+        const val HOME_FORUM_LEVEL_HIDE_ALL = "hide_all"
+
         private var instance: AppPreferencesUtils? = null
 
         fun getInstance(context: Context): AppPreferencesUtils {
@@ -148,6 +154,16 @@ open class AppPreferencesUtils private constructor(ctx: Context) {
     var listItemsBackgroundIntermixed by DataStoreDelegates.boolean(defaultValue = true)
 
     var listSingle by DataStoreDelegates.boolean(defaultValue = false)
+
+    var homeForumLevelDisplay by DataStoreDelegates.string(
+        defaultValue = HOME_FORUM_LEVEL_SHOW,
+        key = KEY_HOME_FORUM_LEVEL_DISPLAY
+    )
+
+    var homeForumGridShowAvatar by DataStoreDelegates.boolean(
+        defaultValue = true,
+        key = KEY_HOME_FORUM_GRID_SHOW_AVATAR
+    )
 
     var wideScreenSplitEnabled by DataStoreDelegates.boolean(
         defaultValue = true,

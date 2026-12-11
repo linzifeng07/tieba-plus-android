@@ -1,19 +1,25 @@
 package com.huanchengfly.tieba.post.ui.page.settings
 
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.ExperimentalMaterialApi
+import androidx.compose.material.Icon
 import androidx.compose.material.LocalContentColor
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Scaffold
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -27,6 +33,7 @@ import com.huanchengfly.tieba.post.models.database.Account
 import com.huanchengfly.tieba.post.ui.common.prefs.PrefsScreen
 import com.huanchengfly.tieba.post.ui.common.prefs.widgets.TextPref
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
+import com.huanchengfly.tieba.post.ui.common.theme.compose.iconBadgeBackground
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
 import com.huanchengfly.tieba.post.ui.page.ProvideNavigator
 import com.huanchengfly.tieba.post.ui.page.destinations.AccountManagePageDestination
@@ -50,10 +57,28 @@ import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 internal fun LeadingIcon(
     content: @Composable () -> Unit
 ) {
-    CompositionLocalProvider(LocalContentColor provides ExtendedTheme.colors.primary) {
-        content()
-        Spacer(modifier = Modifier.width(56.dp))
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .padding(end = 14.dp)
+            .size(38.dp)
+            .clip(CircleShape)
+            .background(ExtendedTheme.colors.iconBadgeBackground)
+    ) {
+        CompositionLocalProvider(LocalContentColor provides ExtendedTheme.colors.accent) {
+            content()
+        }
     }
+}
+
+@Composable
+private fun SettingsTrailingArrow() {
+    Icon(
+        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+        contentDescription = null,
+        tint = ExtendedTheme.colors.textSecondary.copy(alpha = 0.6f),
+        modifier = Modifier.size(20.dp)
+    )
 }
 
 @OptIn(ExperimentalMaterialApi::class)
@@ -78,6 +103,7 @@ fun NowAccountItem(
                     )
                 }
             },
+            trailingContent = { SettingsTrailingArrow() },
             modifier = modifier,
         )
     } else {
@@ -92,11 +118,11 @@ fun NowAccountItem(
                         icon = Icons.Rounded.AccountCircle,
                         size = Sizes.Small,
                         contentDescription = stringResource(id = R.string.title_new_account),
-                        color = ExtendedTheme.colors.onChip,
-                        backgroundColor = ExtendedTheme.colors.chip,
+                        color = ExtendedTheme.colors.accent,
                     )
                 }
             },
+            trailingContent = { SettingsTrailingArrow() },
             modifier = modifier,
         )
     }
@@ -149,6 +175,7 @@ fun SettingsPage(
                             }
                         },
                         darkenOnDisable = false,
+                        trailingContent = { SettingsTrailingArrow() },
                         onClick = { navigator.navigate(BlockSettingsPageDestination) }
                     )
                 }
@@ -166,6 +193,7 @@ fun SettingsPage(
                             }
                         },
                         darkenOnDisable = false,
+                        trailingContent = { SettingsTrailingArrow() },
                         onClick = { navigator.navigate(CustomSettingsPageDestination) }
                     )
                 }
@@ -183,6 +211,7 @@ fun SettingsPage(
                             }
                         },
                         darkenOnDisable = false,
+                        trailingContent = { SettingsTrailingArrow() },
                         onClick = { navigator.navigate(HabitSettingsPageDestination) }
                     )
                 }
@@ -200,6 +229,7 @@ fun SettingsPage(
                             }
                         },
                         darkenOnDisable = false,
+                        trailingContent = { SettingsTrailingArrow() },
                         onClick = {
                             navigator.navigate(OKSignSettingsPageDestination)
                         }
@@ -219,6 +249,7 @@ fun SettingsPage(
                             }
                         },
                         darkenOnDisable = false,
+                        trailingContent = { SettingsTrailingArrow() },
                         onClick = {
                             navigator.navigate(MoreSettingsPageDestination)
                         }
